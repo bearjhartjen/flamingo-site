@@ -460,7 +460,7 @@ __CSS__
 
   <div class="headline">
     <div class="item">
-      <div class="k">Current Balance</div>
+      <div class="k">Current USD Balance</div>
       <div class="v" id="h-balance">&mdash;</div>
       <div class="n" id="h-balance-note"></div>
     </div>
@@ -552,7 +552,7 @@ __CSS__
   <section class="allocation" id="allocation" aria-labelledby="allocation-title">
     <div class="allocation__heading">
       <h2 id="allocation-title">Holdings allocation</h2>
-      <p>Total value <strong id="allocation-total">$0.00</strong></p>
+      <p>Total USD value of all assets <strong id="allocation-total">$0.00</strong></p>
     </div>
     <div class="allocation__bar" id="allocation-bar" role="img" aria-label="Holdings allocation">
       <span class="segment gold" data-cat="gold" style="width:0%"></span>
@@ -570,7 +570,7 @@ __CSS__
       <li data-cat="coin"><span class="swatch coin"></span>Coin <b>0%</b></li>
       <li data-cat="checking"><span class="swatch checking"></span>Checking <b>0%</b></li>
       <li data-cat="savings"><span class="swatch savings"></span>Savings <b>0%</b></li>
-      <li data-cat="deepSavings"><span class="swatch deep-savings"></span>Deep savings &middot; 3.65% <b>0%</b></li>
+      <li data-cat="deepSavings"><span class="swatch deep-savings"></span>Deep savings (3.65%) <b>0%</b></li>
     </ul>
     <div class="allocation__tooltip" id="allocation-tooltip" hidden></div>
   </section>
