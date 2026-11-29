@@ -70,7 +70,8 @@
     text-transform:uppercase;color:var(--faint);
   }
   a.spotflag{text-decoration:none;color:inherit;display:block}
-  a.spotflag:hover #spotflag-txt{text-decoration:underline}
+  a.spotflag:hover #spotflag-txt,
+  a.spotflag:hover #goldspotflag-txt{text-decoration:underline}
   .spotflag .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1c6b3a;margin-right:6px;vertical-align:1px}
   .spotflag.off .dot{background:var(--down)}
   .spotflag.old .dot{background:var(--faint)}
@@ -433,8 +434,18 @@ const totals = TX.reduce((a,t)=>{
 const dated = TX.filter(t => t.date);
 const lastTx = TX[TX.length-1];
 
-/* Cash defaults to the ledger balance when no explicit Cash column exists. */
-if (totals.cash === null || totals.cash === undefined) totals.cash = totals.lastBalance;
+/* Cash is the balancing figure: whatever the ledger balance has not been
+   assigned to Coin, Checking, Savings or Deep savings. A Cash value on the
+   newest transaction wins when the owner records one explicitly. This keeps
+   the allocation total equal to the balance on every transaction, even when
+   a row leaves the Cash field blank. */
+const otherAccounts = (totals.coin || 0) + (totals.checking || 0)
+  + (totals.savings || 0) + (totals.deepSavings || 0);
+if (lastTx && lastTx.cash !== null && lastTx.cash !== undefined) {
+  totals.cash = lastTx.cash;
+} else {
+  totals.cash = Math.max(0, (totals.lastBalance || 0) - otherAccounts);
+}
 
 document.getElementById("h-balance").textContent = money(totals.lastBalance);
 document.getElementById("h-balance-note").textContent =
@@ -626,6 +637,25 @@ function allocationValue(cat){
   return 0;
 }
 
+const ALLOC_CLASS = {gold:"gold",silver:"silver",cash:"cash",coin:"coin",checking:"checking",savings:"savings",deepSavings:"deep-savings"};
+const ALLOC_LABEL_FULL = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checking:"Checking",savings:"Savings",deepSavings:"Deep savings (3.65%)"};
+
+function allocPct(value){
+  return ALLOC_TOTAL > 0 ? (value / ALLOC_TOTAL * 100) : 0;
+}
+
+function syncAllocationLegend(vals){
+  /* Rebuild the list from the same values as the bar, so the two can never
+     disagree: a stale hard-coded percentage cannot survive an update. */
+  const legend = document.getElementById("allocation-legend");
+  if (!legend) return;
+  legend.innerHTML = vals.map(v => {
+    const pct = allocPct(v.value);
+    return '<li data-cat="' + v.cat + '"><span class="swatch ' + ALLOC_CLASS[v.cat] + '"></span>'
+      + ALLOC_LABEL_FULL[v.cat] + ' <b>' + pct.toFixed(1) + '%</b></li>';
+  }).join("");
+}
+
 function updateAllocation(){
   const vals = ALLOC_CATS.map(c => ({ cat:c, value: allocationValue(c) }));
   ALLOC_TOTAL = vals.reduce((s,v)=>s+v.value,0);
@@ -634,12 +664,11 @@ function updateAllocation(){
   const bar = document.getElementById("allocation-bar");
   vals.forEach(v => {
     const seg = bar ? bar.querySelector('.segment[data-cat="' + v.cat + '"]') : null;
-    const pct = ALLOC_TOTAL > 0 ? (v.value / ALLOC_TOTAL * 100) : 0;
+    const pct = allocPct(v.value);
     if (seg){ seg.style.width = pct + "%"; seg.dataset.value = v.value; seg.dataset.pct = pct; }
-    const b = document.querySelector('#allocation-legend li[data-cat="' + v.cat + '"] b');
-    if (b) b.textContent = pct.toFixed(1) + "%";
   });
-  if (bar) bar.setAttribute("aria-label", "Holdings allocation: " + vals.map(v => ALLOC_LABELS[v.cat] + " " + (ALLOC_TOTAL>0 ? (v.value/ALLOC_TOTAL*100).toFixed(0) : 0) + "%").join(", ") + ".");
+  syncAllocationLegend(vals);
+  if (bar) bar.setAttribute("aria-label", "Holdings allocation: " + vals.map(v => ALLOC_LABELS[v.cat] + " " + allocPct(v.value).toFixed(0) + "%").join(", ") + ".");
 }
 
 function showAllocationTooltip(seg){
