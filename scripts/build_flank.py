@@ -93,7 +93,8 @@ def parse_records(data_path: Path):
         raw_notes = f.get("notes", "")
         flag = fc.private_flag(f.get("private"))
         if flag is None:
-            flag = num in PRIVATE_TX
+            # Fail closed: a missing Private: field never publishes a note.
+            flag = True
             unflagged.append(num)
         enc = None
         nlen = 0
@@ -102,7 +103,7 @@ def parse_records(data_path: Path):
             tok = fc.parse_token(raw_notes)
             if tok is None:
                 if raw_notes.strip():
-                    raise SystemExit(
+                    raise RuntimeError(
                         f"transaction {num} is marked private but its notes are "
                         f"plaintext in {data_path.name} -- run "
                         "scripts/encrypt_flank.py before building (the repo copy "
@@ -1471,7 +1472,7 @@ def build(data_path: Path, logo_path: Path, out_dir: Path):
         f"{len(records) - len(filled)} blank"
     )
     if not filled:
-        raise SystemExit(f"no transactions found in {data_path}")
+        raise RuntimeError(f"no transactions found in {data_path}")
     print("last balance:", filled[-1]["balance"], "| last silver:", filled[-1]["silver"])
 
     data_json = json.dumps(filled, separators=(",", ":")).replace("</", "<\\/")
@@ -1655,10 +1656,49 @@ def check(data_path: Path, logo_path: Path):
                    "the repo ledger marks exactly the encrypted rows private")
 
         if not ok:
-            raise SystemExit("check FAILED")
+            raise RuntimeError("check FAILED")
         print(f"check passed: all output verified in {tmp}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def check_privacy(data_path: Path) -> int:
+    """No-key privacy check: every row has a Private: field, and every
+    private row's note is an encrypted token (or empty). Needs no keyfile."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import flank_crypto as fc
+
+    text = data_path.read_text(encoding="utf-8")
+    records = dict(fc.parse_ledger(text))
+    ok = True
+    missing_flag = []
+    bad_token = []
+    for num, fields in sorted(records.items()):
+        if "private" not in fields:
+            missing_flag.append(num)
+            ok = False
+            continue
+        flag = fc.private_flag(fields.get("private"))
+        if flag is None:
+            flag = True
+        if not flag:
+            continue
+        note = fields.get("notes", "")
+        if note.strip() == "":
+            continue
+        if fc.parse_token(note) is None:
+            bad_token.append(num)
+            ok = False
+    if missing_flag:
+        print("FAIL  transactions without a Private: field:", missing_flag)
+    if bad_token:
+        print("FAIL  private transactions whose note is not an encrypted token:", bad_token)
+    if ok:
+        print(f"PASS  privacy check: {len(records)} transactions, all private rows encrypted")
+    else:
+        print("FAIL  privacy check failed")
+    return 0 if ok else 1
 
 
 def main(argv=None):
@@ -1688,6 +1728,11 @@ def main(argv=None):
         action="store_true",
         help="build into a temp dir and verify the output instead of writing to --out",
     )
+    ap.add_argument(
+        "--check-privacy",
+        action="store_true",
+        help="no-key check that every row has a Private: field and private notes are tokens",
+    )
     args = ap.parse_args(argv)
 
     data_path = args.data.expanduser().resolve()
@@ -1697,11 +1742,17 @@ def main(argv=None):
     if not logo_path.is_file():
         raise SystemExit(f"logo file not found: {logo_path}")
 
-    if args.check:
-        check(data_path, logo_path)
-    else:
-        out_dir = args.out.expanduser().resolve()
-        build(data_path, logo_path, out_dir)
+    try:
+        if args.check_privacy:
+            raise SystemExit(check_privacy(data_path))
+        if args.check:
+            check(data_path, logo_path)
+        else:
+            out_dir = args.out.expanduser().resolve()
+            build(data_path, logo_path, out_dir)
+    except RuntimeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

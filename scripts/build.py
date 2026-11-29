@@ -605,6 +605,9 @@ class _Sanitize(HTMLParser):
         orig = tag.lower()
         tag = tag.lower()
         if tag in DROP_WITH_CONTENT:
+            # void elements have no content to drop; just drop the tag
+            if tag in ("embed", "br", "hr", "img", "input", "meta", "link"):
+                return
             self.drop_depth += 1
             return
         if self.drop_depth:
@@ -630,6 +633,10 @@ class _Sanitize(HTMLParser):
         if tag == "a":
             href = _clean_href(ad.get("href", ""))
             if not href:
+                # occupy a slot so the matching </a> is consumed instead of
+                # closing an outer anchor early
+                self.open.append(None)
+                self.source_stack.append(tag)
                 return
             rawCls = [c for c in ad.get("class", "").split() if c in ("btn", "bigbtn")]
             cls = "bigbtn" if "bigbtn" in rawCls else ("btn" if rawCls else "")
@@ -736,6 +743,8 @@ class _Sanitize(HTMLParser):
         emitted = self.open[idx]
         del self.source_stack[idx]
         del self.open[idx]
+        if emitted is None:
+            return
         if emitted in ("br", "hr", "img"):
             return
         self.out.append(f"</{emitted}>")
@@ -745,8 +754,18 @@ class _Sanitize(HTMLParser):
             return
         if data.strip():
             self.out.append(html.escape(data))
+        elif data:
+            self.out.append(" ")
 
     def result(self) -> str:
+        # close any tags left open so they cannot swallow the footer
+        for emitted in reversed(self.open):
+            if emitted is None or emitted in ("br", "hr", "img"):
+                continue
+            self.out.append(f"</{emitted}>")
+        self.open.clear()
+        self.source_stack.clear()
+        self.drop_depth = 0
         return "".join(self.out)
 
 
@@ -3759,7 +3778,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
             finance_html = page_extras.finance_section_html(
                 page_extras.load_finance(ledger_path), FINANCE_VERSION)
         except Exception as exc:
-            print(f"warning: Financials charts skipped: {exc}", file=sys.stderr)
+            print(f"error: Financials charts failed: {exc}", file=sys.stderr)
+            raise
     giscus_html = page_extras.giscus_block(site.get("giscus"))
     _UPLOAD_NAMES.clear()
     _IMAGE_SIZES.clear()

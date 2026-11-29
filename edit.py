@@ -5257,9 +5257,9 @@ class Handler(BaseHTTPRequestHandler):
                 site["pages"] = [p for p in site["pages"] if p["slug"] != slug]
                 if len(site["pages"]) == len(read_site()["pages"]):
                     return self._json(400, {"error": "unknown page"})
+                note = self._save_site(site)
                 (PAGES / f"{slug}.html").unlink(missing_ok=True)
                 (SITE / f"{slug}.html").unlink(missing_ok=True)
-                note = self._save_site(site)
                 return self._json(200, {"ok": True, "site": site, "note": note})
             if url.path == "/api/pages/move":
                 doc = self._read_json()
@@ -5294,15 +5294,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(400, {"error": "file is not a valid " + kind.upper() + " image"})
                 UPLOADS.mkdir(parents=True, exist_ok=True)
                 dest = UPLOADS / name
+                stem0 = dest.stem
                 i = 1
                 while dest.exists():
-                    dest = UPLOADS / f"{dest.stem}-{i}{dest.suffix}"
+                    dest = UPLOADS / f"{stem0}-{i}{dest.suffix}"
                     i += 1
                 dest.write_bytes(raw)
                 try:
-                    from PIL import Image
+                    from PIL import Image, ImageOps
                     import io
                     with Image.open(io.BytesIO(raw)) as im:
+                        im = ImageOps.exif_transpose(im)
                         orig_w, orig_h = im.size
                         if orig_w > 1600 or orig_h > 1600:
                             im.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
@@ -5318,8 +5320,8 @@ class Handler(BaseHTTPRequestHandler):
                             if not pdest.exists():
                                 im.save(pdest, format="PNG")
                                 git_add([pdest])
-                except Exception:
-                    pass
+                except Exception as exc:  # noqa: BLE001
+                    print(f"upload resize/webp skipped: {exc}", file=sys.stderr)
                 rebuild()
                 staged = git_add([dest, SITE])
                 return self._json(200, {"ok": True, "path": f"uploads/{dest.name}",
@@ -5361,7 +5363,10 @@ def main(argv=None):
         raise SystemExit("refusing to bind off loopback")
     global BUILDER_PORT
     BUILDER_PORT = args.port
-    rebuild()
+    try:
+        rebuild()
+    except Exception as exc:  # noqa: BLE001 - keep the server up so the UI can fix bad data
+        print(f"startup rebuild failed: {exc}", file=sys.stderr)
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     srv.daemon_threads = True
     url = f"http://127.0.0.1:{args.port}/"

@@ -42,3 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/build.py --check
+
+      - name: Ledger privacy check (no key required)
+        run: |
+          set -euo pipefail
+          python3 scripts/build_flank.py --check-privacy

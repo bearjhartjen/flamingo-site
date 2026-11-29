@@ -104,8 +104,10 @@ def main() -> int:
             if current is None or current == last:
                 continue
             log("ledger changed on the Desktop")
-            sync_and_build()
-            last = current
+            if sync_and_build():
+                last = current
+            else:
+                log("sync failed; will retry on the next change")
     except KeyboardInterrupt:
         log("stopped")
     return 0

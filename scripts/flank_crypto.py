@@ -197,10 +197,16 @@ def parse_ledger(text: str):
     for i in range(1, len(blocks), 2):
         num = int(blocks[i])
         fields = {}
+        current_key = None
         for line in blocks[i + 1].splitlines():
             m = re.match(r"^-\s+\*\*(.+?):\*\*\s*(.*)$", line.strip())
             if m:
-                fields[m.group(1).strip().lower()] = m.group(2).strip()
+                current_key = m.group(1).strip().lower()
+                fields[current_key] = m.group(2).strip()
+            elif (current_key == "notes" and line.strip()
+                  and not line.strip().startswith("---")
+                  and not line.strip().startswith("##")):
+                fields[current_key] = fields.get(current_key, "") + "\n" + line.strip()
         txs.append((num, fields))
     return txs
 
