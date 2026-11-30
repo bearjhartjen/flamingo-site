@@ -661,6 +661,8 @@ let GOLD_PRICE = null;
 const ALLOC_CATS = ["gold","silver","cash","coin","checking","savings","deepSavings"];
 const ALLOC_LABELS = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checking:"Checking",savings:"Savings",deepSavings:"Deep savings"};
 let ALLOC_TOTAL = 0;
+const ALLOC_CLASS = {gold:"gold",silver:"silver",cash:"cash",coin:"coin",checking:"checking",savings:"savings",deepSavings:"deep-savings"};
+const ALLOC_LABEL_FULL = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checking:"Checking",savings:"Savings",deepSavings:"Deep savings (3.65%)"};
 const G_PER_OZT = 31.1034768;
 const SPOT_URL = "https://api.gold-api.com/price/XAG";
 const SPOT_EVERY_MS = 60000;
@@ -824,9 +826,6 @@ function allocationValue(cat){
   if (cat === "deepSavings") return totals.deepSavings || 0;
   return 0;
 }
-
-const ALLOC_CLASS = {gold:"gold",silver:"silver",cash:"cash",coin:"coin",checking:"checking",savings:"savings",deepSavings:"deep-savings"};
-const ALLOC_LABEL_FULL = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checking:"Checking",savings:"Savings",deepSavings:"Deep savings (3.65%)"};
 
 function allocPct(value){
   return ALLOC_TOTAL > 0 ? (value / ALLOC_TOTAL * 100) : 0;
