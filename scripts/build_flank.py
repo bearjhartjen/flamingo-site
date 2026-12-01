@@ -361,6 +361,8 @@ CSS = r'''  :root{
   td.date{white-space:nowrap;color:var(--muted)}
   td.silver{white-space:nowrap;color:var(--gold)}
   td.notes{color:var(--ink2);font-size:13.5px;line-height:1.45}
+  a.txref{color:var(--link);text-decoration:underline}
+  tbody tr.flash{background:#fff3bf}
   .with{color:var(--down)}
   .dep{color:var(--up)}
   .bal{font-weight:600}
@@ -597,8 +599,14 @@ function placeholderText(nlen){
   while (s.length < nlen) s += base;
   return s.slice(0, nlen);
 }
+function noteLinks(html){
+  /* The note is already escaped: wrap only the words "transaction N". */
+  return html.replace(/\btransaction (\d+)\b/gi, function(m, n){
+    return '<a class="txref" href="#tx-' + n + '">' + m + "</a>";
+  });
+}
 function noteCell(t){
-  if (t.notes) return esc(t.notes);
+  if (t.notes) return noteLinks(esc(t.notes));
   if (t.enc) return esc(placeholderText(typeof t.nlen === "number" ? t.nlen : 40));
   return "";
 }
@@ -1245,7 +1253,7 @@ function render(){
     const dCell = d === null
       ? (t.depositText ? '<span style="color:var(--gold)">' + esc(t.depositText) + "</span>" : "&mdash;")
       : '<span class="dep">' + money(d) + "</span>";
-    return '<tr' + (t.private ? ' class="priv"' : "") + ">"
+    return '<tr id="tx-' + t.n + '"' + (t.private ? ' class="priv"' : "") + ">"
       + '<td class="n">' + t.n + "</td>"
       + '<td class="date">' + esc(t.dateText || "—") + "</td>"
       + '<td class="r">' + wCell + "</td>"
@@ -1262,6 +1270,27 @@ q.addEventListener("input", render);
 filter.addEventListener("change", render);
 document.getElementById("print").addEventListener("click", ()=>window.print());
 render();
+
+/* A note's "transaction N" link scrolls to that row and flashes it. If the
+   search box or the filter currently hides the row, clear both first. */
+document.addEventListener("click", function(e){
+  const a = e.target.closest("a.txref");
+  if (!a) return;
+  e.preventDefault();
+  const id = a.getAttribute("href").slice(1);
+  let target = document.getElementById(id);
+  if (!target){
+    q.value = "";
+    filter.value = "all";
+    render();
+    target = document.getElementById(id);
+  }
+  if (!target) return;
+  target.scrollIntoView({behavior:"smooth", block:"center"});
+  target.classList.add("flash");
+  window.setTimeout(function(){ target.classList.remove("flash"); }, 1600);
+  if (history.replaceState) history.replaceState(null, "", "#" + id);
+});
 
 /* ------------------------------------------------------------------ lock
    The private notes are AES-encrypted inside the page data (see
@@ -1566,6 +1595,15 @@ def check(data_path: Path, logo_path: Path):
             f"{n} shown of {n}" in index_html,
             f"index.html shows the transaction count ({n})",
         )
+        expect("return noteLinks(esc(t.notes));" in index_html,
+               "index.html links a note's transaction reference after escaping the note")
+        expect('href="#tx-' in index_html and "a.txref" in index_html,
+               "index.html turns a note's transaction reference into a blue in-page link")
+        expect("<tr id=\"tx-' + t.n" in index_html,
+               "index.html gives every transaction row its own anchor")
+        expect("target.scrollIntoView" in index_html
+               and 'target.classList.add("flash")' in index_html,
+               "a transaction link scrolls to the row and flashes it")
         expect("Unrecorded" in index_html, "index.html keeps the Unrecorded gap flagging")
         expect("9</option>" not in index_html and "2026" in index_html, "index.html keeps the filter dropdown")
         expect("spotflag" in index_html, "index.html has the silver spot flag")
