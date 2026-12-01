@@ -11,7 +11,7 @@
 #   * no step passes `sandbox = sandbox()`, because OpenCode has no sandbox and the engine
 #     refuses a sandboxed step with it. The project file sets sandbox = "off" to match.
 
-load("@beehave//review_fix.star", "is_void", "void_names")
+load("@beehest//review_fix.star", "is_void", "void_names")
 
 # The model of every agent step. It is a free model, so a run costs no money.
 # Change it here, in one place, to use another one: it must be provider/model.

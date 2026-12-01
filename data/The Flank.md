@@ -995,19 +995,19 @@
 
 ## Transaction 84
 
-- **Withdraw of:** $
-- **Deposit of:** $
-- **New balance:** $
-- **Silver holdings:** 
+- **Withdraw of:** $0.00
+- **Deposit of:** $15.47
+- **New balance:** $5,793.46
+- **Silver holdings:** 200g, 2.6oz
 - **Gold holdings:** 
-- **Cash:** $
-- **Coin:** $
-- **Checking:** $
-- **Savings:** $
-- **Deep savings:** $
+- **Cash:** $0
+- **Coin:** $12.27
+- **Checking:** $33.85
+- **Savings:** $0.00
+- **Deep savings:** $5,747.34
 - **Private:** no
-- **Notes:** 
-- **Transaction was made on:** 
+- **Notes:** Approved by Bear
+- **Transaction was made on:** 11-30-2026
 
 ---
 
