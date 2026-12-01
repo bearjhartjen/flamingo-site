@@ -27,6 +27,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from html.parser import HTMLParser
@@ -2622,8 +2623,9 @@ function csv(t){var r=[],row=[],f="",i=0;for(;i<t.length;i++){var c=t[i];
 if(c=='"'){if(t[i+1]=='"'){f+='"';i++;}else{var q=true;i++;while(i<t.length&&q){if(t[i]=='"'){if(t[i+1]=='"'){f+='"';i++;}else{q=false;}i++;}else{f+=t[i];i++;}}i--;}}
 else if(c==","){row.push(f);f="";}else if(c=="\n"){row.push(f);r.push(row);row=[];f="";}else if(c!="\r"){f+=c;}}
 if(f.length||row.length){row.push(f);r.push(row);}return r;}
-function pick(rows){var out=[];for(var i=1;i<rows.length;i++){var R=rows[i];if(!R||!R.length)continue;
-var vote=(R[1]||"").trim().toLowerCase();var comment=(R[2]||"").trim();out.push({vote:vote,comment:comment});}return out;}
+function pick(rows){var out=[];for(var i=0;i<rows.length;i++){var R=rows[i];if(!R||!R.length)continue;
+var vote=(R[1]||"").trim().toLowerCase();if(vote.indexOf("yes")!==0&&vote.indexOf("no")!==0)continue;
+var comment=(R[2]||"").trim();out.push({vote:vote,comment:comment});}return out;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 var secs=document.querySelectorAll("section.poll");
 var charts=[];
@@ -4744,6 +4746,54 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                         "anon_form": "https://example.com/form", "form_height": 1234}]})
         expect('style="height:1234px"' in _poll_markup and "chart.umd.min.js" in _poll_js,
                "a poll with form_height renders that height on its iframe")
+        # Poll CSVs published from the sheets have no header row: the first
+        # line is already a vote. Parse every row and drop only a real header
+        # (its vote cell does not start with Yes/No) or a blank row, so a
+        # headerless sheet keeps row 1 and a sheet that later grows a header
+        # still works. Run the page's own csv/pick functions over fixtures.
+        _poll_csv_fn = re.search(r"function csv\(t\)\{.*?\}return r;\}", _poll_js, re.S)
+        _poll_pick_fn = re.search(r"function pick\(rows\)\{.*?\}return out;\}", _poll_js, re.S)
+        _poll_fns = (_poll_csv_fn.group(0) + "\n" + _poll_pick_fn.group(0)
+                     if _poll_csv_fn and _poll_pick_fn else "")
+        _node = shutil.which("node")
+        if _poll_fns and _node:
+            _poll_cases = {
+                "headerless": '11/28/2026 8:34:11,No,"first vote"\n',
+                "headered": ('Timestamp,Vote,Comment\n'
+                             '11/28/2026 8:34:11,Yes,"headed one"\n'
+                             '11/28/2026 8:35:00,No,"headed two"\n'),
+                "single": '11/28/2026 8:34:11,Yes,"only vote"\n',
+            }
+            _poll_harness = _poll_fns + r"""
+const fs=require("fs");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const out={};
+Object.keys(cases).forEach(function(k){
+  var picked=pick(csv(cases[k]));
+  out[k]={rows:picked.length,
+          yes:picked.filter(function(r){return r.vote.indexOf("yes")===0;}).length,
+          no:picked.filter(function(r){return r.vote.indexOf("no")===0;}).length};
+});
+process.stdout.write(JSON.stringify(out));
+"""
+            try:
+                _poll_run = subprocess.run([_node, "-e", _poll_harness],
+                                           input=json.dumps(_poll_cases),
+                                           capture_output=True, text=True, timeout=30)
+                _poll_res = json.loads(_poll_run.stdout) if _poll_run.returncode == 0 else {}
+            except (OSError, subprocess.SubprocessError, ValueError):
+                _poll_res = {}
+            expect(_poll_res.get("headerless") == {"rows": 1, "yes": 0, "no": 1},
+                   "a headerless poll CSV keeps its first vote")
+            expect(_poll_res.get("headered") == {"rows": 2, "yes": 1, "no": 1},
+                   "a poll CSV with a header drops the header and keeps the votes")
+            expect(_poll_res.get("single", {}).get("rows") == 1,
+                   "a single-row poll CSV counts one total vote, not zero")
+        else:
+            expect(_poll_fns != "" and "for(var i=0;i<rows.length;i++)" in _poll_fns
+                   and 'indexOf("yes")!==0' in _poll_fns
+                   and 'indexOf("no")!==0' in _poll_fns,
+                   "the poll parser starts at the first row and skips only non-vote headers")
         built_pages = ([tmp / f"{p['slug']}.html" for p in site["pages"]]
                        + [tmp / "404.html", tmp / "contact-ack.html"])
         expect(all(f'data-default-theme="{site["theme"]}"' in f.read_text(encoding="utf-8")
