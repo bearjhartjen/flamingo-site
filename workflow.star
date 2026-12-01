@@ -16,7 +16,7 @@ load("@beehave//review_fix.star", "is_void", "void_names")
 # The model of every agent step. It is a free model, so a run costs no money.
 # Change it here, in one place, to use another one: it must be provider/model.
 # space-bunny-free and longcat-2.5-preview-free left the catalog on 2026-11-25.
-MODEL = "opencode/deepseek-v4.1-flash-free"
+MODEL = "opencode/beam-free"
 
 # The gates in a row that may give no verdict before the item stops.
 VOID_LIMIT = 3
