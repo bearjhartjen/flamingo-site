@@ -27,6 +27,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from html.parser import HTMLParser
@@ -1518,60 +1519,73 @@ CSS = r'''  :root{
 # Structured data: who we are, for search engines. The facts here are the
 # ones already printed on the site (name, contact page, People page, GitHub).
 # Built with json.dumps so quotes and ampersands can never break the block.
-LD_ORG = (
-    '<script type="application/ld+json">'
-    + json.dumps(
-        {
-            "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "Organization",
-                    "@id": f"https://{CUSTOM_DOMAIN}/#organization",
-                    "name": "Flamingo & Cactus",
-                    "alternateName": [
-                        "Flamingo and Cactus",
-                        "Flamingo & Cactus Group",
-                    ],
-                    "url": f"https://{CUSTOM_DOMAIN}/",
-                    "logo": "https://flamingoandcactus.com/apple-touch-icon.png",
-                    "description": "The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.",
-                    "email": "flamingoncactusgroup@gmail.com",
-                    "telephone": "+1-607-205-6663",
-                    "address": {
-                        "@type": "PostalAddress",
-                        "addressLocality": "Owego",
-                        "addressRegion": "NY",
-                        "addressCountry": "US",
-                    },
-                    "knowsAbout": [
-                        "open-source hardware",
-                        "PCB design",
-                        "electrical unit construction",
-                        "inverters",
-                    ],
-                    "member": {
-                        "@type": "Person",
-                        "name": "Bear J. Hartjen",
-                        "jobTitle": "Manager",
-                        "url": f"https://{CUSTOM_DOMAIN}/people.html",
-                        "sameAs": ["https://github.com/bearjhartjen"],
-                    },
-                },
-                {
-                    "@type": "WebSite",
-                    "@id": f"https://{CUSTOM_DOMAIN}/#website",
-                    "url": f"https://{CUSTOM_DOMAIN}/",
-                    "name": "Flamingo & Cactus",
-                    "alternateName": "Flamingo and Cactus",
-                    "publisher": {"@id": f"https://{CUSTOM_DOMAIN}/#organization"},
-                },
-            ],
+LD_ORG_NODES = [
+    {
+        "@type": "Organization",
+        "@id": f"https://{CUSTOM_DOMAIN}/#organization",
+        "name": "Flamingo & Cactus",
+        "alternateName": [
+            "Flamingo and Cactus",
+            "Flamingo & Cactus Group",
+        ],
+        "url": f"https://{CUSTOM_DOMAIN}/",
+        "logo": "https://flamingoandcactus.com/apple-touch-icon.png",
+        "description": "The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.",
+        "email": "flamingoncactusgroup@gmail.com",
+        "telephone": "+1-607-205-6663",
+        "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Owego",
+            "addressRegion": "NY",
+            "addressCountry": "US",
         },
-        ensure_ascii=False,
-        separators=(",", ":"),
+        "knowsAbout": [
+            "open-source hardware",
+            "PCB design",
+            "electrical unit construction",
+            "inverters",
+        ],
+        "member": {
+            "@type": "Person",
+            "name": "Bear J. Hartjen",
+            "jobTitle": "Manager",
+            "url": f"https://{CUSTOM_DOMAIN}/people.html",
+            "sameAs": ["https://github.com/bearjhartjen"],
+        },
+    },
+    {
+        "@type": "WebSite",
+        "@id": f"https://{CUSTOM_DOMAIN}/#website",
+        "url": f"https://{CUSTOM_DOMAIN}/",
+        "name": "Flamingo & Cactus",
+        "alternateName": "Flamingo and Cactus",
+        "publisher": {"@id": f"https://{CUSTOM_DOMAIN}/#organization"},
+    },
+]
+
+
+def structured_data(canon: str, page_title: str,
+                    timestamp: str | None = None) -> str:
+    """The site's JSON-LD graph, plus a dated WebPage node when we know one."""
+    graph = list(LD_ORG_NODES)
+    if timestamp:
+        graph.append({
+            "@type": "WebPage",
+            "@id": canon + "#webpage",
+            "url": canon,
+            "name": page_title,
+            "isPartOf": {"@id": f"https://{CUSTOM_DOMAIN}/#website"},
+            "dateModified": timestamp,
+        })
+    return (
+        '<script type="application/ld+json">'
+        + json.dumps(
+            {"@context": "https://schema.org", "@graph": graph},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        + "</script>"
     )
-    + "</script>"
-)
 
 
 STAR_TITLE = "Latest and greatest"
@@ -3414,7 +3428,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
                 finance_html: str = "",
                 giscus_html: str = "",
                 favicon_uri: str = "",
-                touch_icon_uri: str = "") -> str:
+                touch_icon_uri: str = "",
+                timestamp: str | None = None) -> str:
     favicon_uri = favicon_uri or FAVICON_URI
     touch_icon_uri = touch_icon_uri or TOUCH_URI
     page_meta = next((p for p in pages if p["slug"] == slug), {})
@@ -3501,7 +3516,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<meta property="og:url" content="{canon}">\n'
         f'<meta property="og:image" content="https://{CUSTOM_DOMAIN}/{touch_icon_uri}">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
-        + LD_ORG + "\n"
+        + structured_data(canon, page_title, timestamp) + "\n"
         + css_link() + "\n"
         + custom_style_block(custom_css) +
         "</head>\n"
@@ -3750,6 +3765,24 @@ def read_body(pages_dir: Path, slug: str) -> str:
     return p.read_text(encoding="utf-8") if p.is_file() else ""
 
 
+def commit_timestamp(repo_root: Path | None = None) -> str | None:
+    """The checkout's commit date in ISO 8601, or None when git can't say.
+
+    Never falls back to the wall clock: two builds of the same commit must
+    produce byte-identical output."""
+    root = ROOT if repo_root is None else repo_root
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), "log", "-1", "--format=%cI"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    stamp = done.stdout.strip() if done.returncode == 0 else ""
+    return stamp or None
+
+
 def build(data_path: Path, pages_dir: Path, logo_path: Path,
           uploads_dir: Path, out_dir: Path, favicon_path: Path = None,
           write_back: bool = True):
@@ -3767,6 +3800,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     logo_uri = write_assets(out_dir, logo_path)
     favicon_uri = asset_uri("favicon.png", favicon_path)
     touch_uri = asset_uri("apple-touch-icon.png", DEFAULT_TOUCH_ICON)
+    timestamp = commit_timestamp()
 
     # The charts and the forum are generated once per build, not stored in
     # data/pages/. The ledger stays the only source: add a transaction on
@@ -3811,7 +3845,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                         finance_html=finance_html,
                         giscus_html=giscus_html,
                         favicon_uri=favicon_uri,
-                        touch_icon_uri=touch_uri))
+                        touch_icon_uri=touch_uri,
+                        timestamp=timestamp))
     nf = (NOTFOUND.replace("__CSSLINK__", css_link("/"))
           .replace("__CSS__", safe_custom_css(site.get("custom_css", "")))
           .replace("__LOGO__", "/" + logo_uri)
@@ -3844,7 +3879,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for slug in listed:
         loc = f"https://{CUSTOM_DOMAIN}/" if slug == "index" else f"https://{CUSTOM_DOMAIN}/{slug}.html"
-        sitemap.append(f"<url><loc>{loc}</loc></url>")
+        lastmod = f"<lastmod>{timestamp}</lastmod>" if timestamp else ""
+        sitemap.append(f"<url><loc>{loc}</loc>{lastmod}</url>")
     sitemap.append("</urlset>")
     write_text_atomic(out_dir / "sitemap.xml", "\n".join(sitemap) + "\n")
 
@@ -3971,6 +4007,22 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("<loc>https://flamingoandcactus.com/contact.html</loc>" in sm, "sitemap lists contact")
         expect("flank" not in sm and "latest" not in sm and "feedback" not in sm,
                "sitemap keeps unlisted pages unlisted")
+        stamp = commit_timestamp()
+        listed = [p["slug"] for p in site["pages"] if not p.get("hidden")]
+        if "index" not in listed:
+            listed.insert(0, "index")
+        if stamp:
+            expect(sm.count(f"<lastmod>{stamp}</lastmod>") == len(listed),
+                   "sitemap stamps every listed page with the checkout's commit date")
+            expect('"@type":"WebPage"' in idx and
+                   f'"dateModified":"{stamp}"' in idx and
+                   '"@id":"https://flamingoandcactus.com/#webpage"' in idx,
+                   "home page JSON-LD carries a WebPage dateModified from the same commit")
+        else:
+            expect("<lastmod>" not in sm,
+                   "sitemap omits lastmod when git cannot date the checkout")
+            expect('"@type":"WebPage"' not in idx,
+                   "JSON-LD omits the dated WebPage when git cannot date the checkout")
         contact_built = ((tmp / "contact.html").read_text(encoding="utf-8") if (tmp / "contact.html").is_file() else "") + "\n" + _css
         if any(p.get("form") for p in site["pages"]):
             expect('action="https://formsubmit.co/' in contact_built, "contact page posts to the form inbox")
