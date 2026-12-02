@@ -1013,19 +1013,19 @@
 
 ## Transaction 85
 
-- **Withdraw of:** $
-- **Deposit of:** $
-- **New balance:** $
-- **Silver holdings:** 
-- **Gold holdings:** 
-- **Cash:** $
-- **Coin:** $
-- **Checking:** $
-- **Savings:** $
-- **Deep savings:** $
+- **Withdraw of:** $0.00
+- **Deposit of:** $0.00
+- **New balance:** $5,793.46
+- **Silver holdings:** 200g, 5.6oz
+- **Gold holdings:** 1g
+- **Cash:** $0
+- **Coin:** $12.27
+- **Checking:** $33.85
+- **Savings:** $0.00
+- **Deep savings:** $5,747.34
 - **Private:** no
-- **Notes:** 
-- **Transaction was made on:** 
+- **Notes:** Added silver and gold investment, bought at transaction 81
+- **Transaction was made on:** 12-01-2026
 
 ---
 

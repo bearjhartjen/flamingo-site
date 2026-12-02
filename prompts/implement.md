@@ -1,12 +1,15 @@
-Make the change that the task asks for, and follow the plan. Add or update tests for it. Run the checks of the project.
-Commit the change on the current branch. Do not push.
+This is an automated beehest step, not an interactive session. Do not run the spend-guard startup check, do not read memory, and do not ask questions. Do the task now.
+
+Make the change that the task asks for. Add or update tests. Run the checks of the project.
+
+The engine commits for you; do not run git commit. Before you finish, write your commit message to {{ .output_file }} with a command like:
+
+    printf '%s' '{"commit_subject":"one line","commit_body":"plain sentences"}' > {{ .output_file }}
+
+A step that leaves no output file fails and runs again.
 
 ## The task
 
 {{ .item.id }}: {{ .item.title }}
 
 {{ .item.body }}
-
-## The plan
-
-{{ .plan }}

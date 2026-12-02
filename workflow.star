@@ -13,10 +13,10 @@
 
 load("@beehest//review_fix.star", "is_void", "void_names")
 
-# The model of every agent step. It is a free model, so a run costs no money.
-# Change it here, in one place, to use another one: it must be provider/model.
-# space-bunny-free and longcat-2.5-preview-free left the catalog on 2026-11-25.
-MODEL = "opencode/deepseek-v4.1-flash-free"
+# The model of every agent step. Bear's rule: beehest uses the model he is
+# working with at the time, never a free default chosen by the agent.
+# Change this one line when the session model changes.
+MODEL = "opencode-go/deepseek-v4.1-flash"
 
 # The gates in a row that may give no verdict before the item stops.
 VOID_LIMIT = 3
@@ -46,9 +46,9 @@ def main(item):
     # The implement step sits behind patched. The true branch is the new code: it reads the facts and gives the implement step the base branch as the input base.
     # A new run, and an open run that did not reach this call, take it. The false branch is the old code, unchanged: a run that already recorded the implement step replays it.
     if patched("implement-base"):
-        implement = agent(name = "implement", prompt = "prompts/implement.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", inputs = {"item": item, "plan": plan.text, "base": facts().base_branch})
+        implement = agent(name = "implement", prompt = "prompts/implement.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", outputs = ["commit_subject", "commit_body"], output_tries = 2, inputs = {"item": item, "base": facts().base_branch})
     else:
-        implement = agent(name = "implement", prompt = "prompts/implement.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", inputs = {"item": item, "plan": plan.text})
+        implement = agent(name = "implement", prompt = "prompts/implement.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", outputs = ["commit_subject", "commit_body"], output_tries = 2, inputs = {"item": item})
     capped(implement, "implement", item)
 
     # The rerun of a void gate sits behind patched. A run that already recorded a void gate and the fix step after it replays them as they were.
@@ -68,6 +68,7 @@ def main(item):
                 model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m",
                 pin = check.head,
                 outputs = ["verdict"],
+                output_tries = 2,
                 edits = False,
                 inputs = {"item": item},
             )
@@ -78,7 +79,7 @@ def main(item):
         if approved:
             break
 
-        fix = agent(name = "fix", prompt = "prompts/fix.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", inputs = {"item": item, "findings": findings})
+        fix = agent(name = "fix", prompt = "prompts/fix.md", model = MODEL, runner = "opencode", timeout = "10m", idle_timeout = "2m", outputs = ["commit_subject", "commit_body"], output_tries = 2, inputs = {"item": item, "findings": findings})
         capped(fix, "fix", item)
 
     # The branch goes into the source repository under the id of the item. An item that used all of its passes is not pushed.
