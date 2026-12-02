@@ -3766,15 +3766,27 @@ def read_body(pages_dir: Path, slug: str) -> str:
     return p.read_text(encoding="utf-8") if p.is_file() else ""
 
 
-def commit_timestamp(repo_root: Path | None = None) -> str | None:
-    """The checkout's commit date in ISO 8601, or None when git can't say.
+def commit_timestamp(repo_root: Path | None = None,
+                     data_path: Path | None = None) -> str | None:
+    """The date the site data last changed, in ISO 8601, or None when git can't say.
 
-    Never falls back to the wall clock: two builds of the same commit must
-    produce byte-identical output."""
+    While a commit is being made the data is dirty, so the build stamps today.
+    Once the commit lands, the data's last commit date is that same day, so the
+    next build is byte-identical. Using HEAD's commit date instead made every
+    commit stamp the previous commit and leave the site one step behind, which
+    dirtied the tree after every commit and never settled."""
     root = ROOT if repo_root is None else repo_root
+    data = DEFAULT_DATA if data_path is None else Path(data_path)
     try:
+        dirty = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain", "--", str(data)],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, check=False,
+        )
+        if dirty.returncode == 0 and dirty.stdout.strip():
+            return datetime.date.today().isoformat()
         done = subprocess.run(
-            ["git", "-C", str(root), "log", "-1", "--format=%cI"],
+            ["git", "-C", str(root), "log", "-1", "--format=%cs", "--", str(data)],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, check=False,
         )
@@ -3801,7 +3813,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     logo_uri = write_assets(out_dir, logo_path)
     favicon_uri = asset_uri("favicon.png", favicon_path)
     touch_uri = asset_uri("apple-touch-icon.png", DEFAULT_TOUCH_ICON)
-    timestamp = commit_timestamp()
+    timestamp = commit_timestamp(data_path=data_path.parent)
 
     # The charts and the forum are generated once per build, not stored in
     # data/pages/. The ledger stays the only source: add a transaction on
@@ -4008,7 +4020,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("<loc>https://flamingoandcactus.com/contact.html</loc>" in sm, "sitemap lists contact")
         expect("flank" not in sm and "latest" not in sm and "feedback" not in sm,
                "sitemap keeps unlisted pages unlisted")
-        stamp = commit_timestamp()
+        stamp = commit_timestamp(data_path=data_path.parent)
         listed = [p["slug"] for p in site["pages"] if not p.get("hidden")]
         if "index" not in listed:
             listed.insert(0, "index")
