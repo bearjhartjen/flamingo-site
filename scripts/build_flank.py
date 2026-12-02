@@ -259,8 +259,10 @@ CSS = r'''  :root{
   .allocation__heading p{margin:0;color:#70695d;font-size:.88rem}
   .allocation__heading strong{color:#302c24;font-weight:600}
   .allocation__bar{display:flex;width:100%;height:13px;overflow:hidden;border:1px solid #c8c0b0;border-radius:2px;background:#eee9df}
-  .allocation__bar .segment{display:block;height:100%;cursor:pointer;transition:filter .12s ease}
+  .allocation__bar .segment{display:block;height:100%;transition:filter .12s ease,opacity .12s ease}
   .allocation__bar .segment:hover{filter:brightness(1.12)}
+  .allocation__bar .segment.dim{opacity:.3}
+  .allocation__bar .segment + .segment{box-shadow:inset 1px 0 rgba(255,255,255,.65)}
   .segment.gold{background:#8a6a12}
   .segment.silver{background:#aeb1ad}
   .segment.cash{background:#6b8f6b}
@@ -268,10 +270,13 @@ CSS = r'''  :root{
   .segment.checking{background:#657b8a}
   .segment.savings{background:#8997a1}
   .segment.deep-savings{background:#a7aa8b}
-  .allocation__bar .segment + .segment{box-shadow:inset 1px 0 rgba(255,255,255,.65)}
-  .allocation__legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem 1rem;margin:.85rem 0 0;padding:0;list-style:none;color:#5c5549;font:0.78rem/1.3 Arial,sans-serif}
-  .allocation__legend li{display:flex;align-items:center;gap:.4rem;white-space:nowrap;cursor:default}
-  .allocation__legend b{margin-left:auto;color:#302c24;font-weight:600}
+  .allocation__legend{list-style:none;margin:.85rem 0 0;padding:0;color:#5c5549;font:0.8rem/1.5 Arial,sans-serif}
+  .allocation__legend li{display:flex;align-items:center;gap:.55rem;padding:.4rem .5rem;border-bottom:1px solid #eae4d6;cursor:pointer;border-radius:3px}
+  .allocation__legend li:hover,.allocation__legend li:focus{background:#f3ecdc;outline:none}
+  .allocation__legend li.dim{opacity:.45}
+  .allocation__legend .cat{flex:1;color:#302c24}
+  .allocation__legend .amt{color:#302c24;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:8ch}
+  .allocation__legend .pct{color:#70695d;font-variant-numeric:tabular-nums;text-align:right;min-width:6ch}
   .swatch{width:9px;height:9px;flex:0 0 9px;border:1px solid rgba(48,44,36,.12);border-radius:50%}
   .swatch.gold{background:#8a6a12}
   .swatch.silver{background:#aeb1ad}
@@ -281,7 +286,7 @@ CSS = r'''  :root{
   .swatch.savings{background:#8997a1}
   .swatch.deep-savings{background:#a7aa8b}
   .allocation__tooltip{position:absolute;background:#302c24;color:#f5f1e8;font:12px/1.4 "Helvetica Neue",Arial,sans-serif;padding:6px 9px;border-radius:4px;pointer-events:none;white-space:nowrap;z-index:5;transform:translate(-50%,-130%)}
-  @media (max-width:560px){.allocation{margin-top:2rem}.allocation__legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.allocation{margin-top:2rem}.allocation__legend .pct{min-width:5.5ch}}
 
   .stats{
     text-align:center;color:var(--muted);font-size:13.5px;padding:0 0 20px;
@@ -356,6 +361,7 @@ CSS = r'''  :root{
   thead th.r{text-align:right}
   tbody td{padding:8px 10px;border-bottom:1px solid var(--rule2);vertical-align:top}
   tbody tr:hover{background:var(--paper2)}
+  tbody tr.pin td{background:#f6eed8}
   td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   td.n{color:var(--faint);text-align:right;width:44px;font-variant-numeric:tabular-nums}
   td.date{white-space:nowrap;color:var(--muted)}
@@ -524,6 +530,14 @@ __CSS__
       <option value="2026">Year 2026</option>
       <option value="2025">Year 2025</option>
     </select>
+    <label class="shown" for="show">Show</label>
+    <select id="show" aria-label="How many transactions to show">
+      <option value="10" selected>10</option>
+      <option value="25">25</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+      <option value="all">All</option>
+    </select>
     <button class="btn" id="print">Print</button>
     <span class="count" id="count">__COUNT__ shown of __COUNT__</span>
   </div>
@@ -558,24 +572,8 @@ __CSS__
       <h2 id="allocation-title">Holdings allocation</h2>
       <p>Total USD value of all assets <strong id="allocation-total">$0.00</strong></p>
     </div>
-    <div class="allocation__bar" id="allocation-bar" role="img" aria-label="Holdings allocation">
-      <span class="segment gold" data-cat="gold" style="width:0%"></span>
-      <span class="segment silver" data-cat="silver" style="width:0%"></span>
-      <span class="segment cash" data-cat="cash" style="width:0%"></span>
-      <span class="segment coin" data-cat="coin" style="width:0%"></span>
-      <span class="segment checking" data-cat="checking" style="width:0%"></span>
-      <span class="segment savings" data-cat="savings" style="width:0%"></span>
-      <span class="segment deep-savings" data-cat="deepSavings" style="width:0%"></span>
-    </div>
-    <ul class="allocation__legend" id="allocation-legend">
-      <li data-cat="gold"><span class="swatch gold"></span>Gold <b>0%</b></li>
-      <li data-cat="silver"><span class="swatch silver"></span>Silver <b>0%</b></li>
-      <li data-cat="cash"><span class="swatch cash"></span>Cash <b>0%</b></li>
-      <li data-cat="coin"><span class="swatch coin"></span>Coin <b>0%</b></li>
-      <li data-cat="checking"><span class="swatch checking"></span>Checking <b>0%</b></li>
-      <li data-cat="savings"><span class="swatch savings"></span>Savings <b>0%</b></li>
-      <li data-cat="deepSavings"><span class="swatch deep-savings"></span>Deep savings (3.65%) <b>0%</b></li>
-    </ul>
+    <div class="allocation__bar" id="allocation-bar" role="img" aria-label="Holdings allocation"></div>
+    <ul class="allocation__legend" id="allocation-legend"></ul>
     <div class="allocation__tooltip" id="allocation-tooltip" hidden></div>
   </section>
 </div>
@@ -671,6 +669,7 @@ const ALLOC_LABELS = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checki
 let ALLOC_TOTAL = 0;
 const ALLOC_CLASS = {gold:"gold",silver:"silver",cash:"cash",coin:"coin",checking:"checking",savings:"savings",deepSavings:"deep-savings"};
 const ALLOC_LABEL_FULL = {gold:"Gold",silver:"Silver",cash:"Cash",coin:"Coin",checking:"Checking",savings:"Savings",deepSavings:"Deep savings (3.65%)"};
+let ALLOC_FOCUS = null;
 const G_PER_OZT = 31.1034768;
 const SPOT_URL = "https://api.gold-api.com/price/XAG";
 const SPOT_EVERY_MS = 60000;
@@ -840,15 +839,51 @@ function allocPct(value){
 }
 
 function syncAllocationLegend(vals){
-  /* Rebuild the list from the same values as the bar, so the two can never
-     disagree: a stale hard-coded percentage cannot survive an update. */
+  /* The legend carries the details (name, dollars, percent), sorted the same
+     way as the bar, so nobody has to read slivers off a 13px strip. */
   const legend = document.getElementById("allocation-legend");
   if (!legend) return;
   legend.innerHTML = vals.map(v => {
     const pct = allocPct(v.value);
-    return '<li data-cat="' + v.cat + '"><span class="swatch ' + ALLOC_CLASS[v.cat] + '"></span>'
-      + ALLOC_LABEL_FULL[v.cat] + ' <b>' + pct.toFixed(1) + '%</b></li>';
+    return '<li tabindex="0" data-cat="' + v.cat + '"><span class="swatch ' + ALLOC_CLASS[v.cat] + '"></span>'
+      + '<span class="cat">' + ALLOC_LABEL_FULL[v.cat] + '</span>'
+      + '<span class="amt">' + money(v.value) + '</span>'
+      + '<span class="pct">' + pct.toFixed(1) + '%</span></li>';
   }).join("");
+  legend.querySelectorAll("li").forEach(li => {
+    const cat = li.dataset.cat;
+    li.addEventListener("mouseenter", () => showAllocationTooltip(segFor(cat), li));
+    li.addEventListener("mouseleave", hideAllocationTooltip);
+    li.addEventListener("focus", () => showAllocationTooltip(segFor(cat), li));
+    li.addEventListener("blur", hideAllocationTooltip);
+    li.addEventListener("click", () => toggleAllocationFocus(cat));
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleAllocationFocus(cat); }
+    });
+  });
+}
+
+function segFor(cat){
+  return document.querySelector('#allocation-bar .segment[data-cat="' + cat + '"]');
+}
+
+function paintAllocationFocus(){
+  document.querySelectorAll('#allocation-bar .segment').forEach(seg => {
+    seg.classList.toggle("dim", ALLOC_FOCUS !== null && seg.dataset.cat !== ALLOC_FOCUS);
+  });
+  document.querySelectorAll('#allocation-legend li').forEach(li => {
+    li.classList.toggle("dim", ALLOC_FOCUS !== null && li.dataset.cat !== ALLOC_FOCUS);
+  });
+}
+
+function toggleAllocationFocus(cat){
+  ALLOC_FOCUS = (ALLOC_FOCUS === cat) ? null : cat;
+  paintAllocationFocus();
+}
+
+function hideAllocationTooltip(){
+  const t = document.getElementById("allocation-tooltip");
+  if (t) t.hidden = true;
 }
 
 function updateAllocation(){
@@ -856,19 +891,24 @@ function updateAllocation(){
   ALLOC_TOTAL = vals.reduce((s,v)=>s+v.value,0);
   const totalEl = document.getElementById("allocation-total");
   if (totalEl) totalEl.textContent = money(ALLOC_TOTAL);
+  const sorted = vals.slice().sort((a, b) => b.value - a.value);
   const bar = document.getElementById("allocation-bar");
-  vals.forEach(v => {
-    const seg = bar ? bar.querySelector('.segment[data-cat="' + v.cat + '"]') : null;
-    const pct = allocPct(v.value);
-    if (seg){ seg.style.width = pct + "%"; seg.dataset.value = v.value; seg.dataset.pct = pct; }
-  });
-  syncAllocationLegend(vals);
-  if (bar) bar.setAttribute("aria-label", "Holdings allocation: " + vals.map(v => ALLOC_LABELS[v.cat] + " " + allocPct(v.value).toFixed(0) + "%").join(", ") + ".");
+  if (bar){
+    bar.innerHTML = sorted.filter(v => v.value > 0).map(v => {
+      const pct = allocPct(v.value);
+      return '<span class="segment ' + ALLOC_CLASS[v.cat] + '" data-cat="' + v.cat
+        + '" data-value="' + v.value + '" data-pct="' + pct
+        + '" style="width:' + pct + '%"></span>';
+    }).join("");
+    bar.setAttribute("aria-label", "Holdings allocation: " + sorted.map(v => ALLOC_LABELS[v.cat] + " " + allocPct(v.value).toFixed(0) + "%").join(", ") + ".");
+  }
+  syncAllocationLegend(sorted);
+  paintAllocationFocus();
 }
 
-function showAllocationTooltip(seg){
+function showAllocationTooltip(seg, anchor){
   const tooltip = document.getElementById("allocation-tooltip");
-  if (!tooltip) return;
+  if (!tooltip || !seg) return;
   const cat = seg.dataset.cat;
   const value = parseFloat(seg.dataset.value) || 0;
   const pct = parseFloat(seg.dataset.pct) || 0;
@@ -879,20 +919,21 @@ function showAllocationTooltip(seg){
   tooltip.textContent = ALLOC_LABELS[cat] + ": " + money(value) + " (" + pct.toFixed(1) + "%)" + extra;
   tooltip.hidden = false;
   const alloc = document.querySelector(".allocation");
-  const r = seg.getBoundingClientRect();
+  const r = (anchor || seg).getBoundingClientRect();
   const ar = alloc.getBoundingClientRect();
   tooltip.style.left = (r.left - ar.left + r.width/2) + "px";
   tooltip.style.top = (r.top - ar.top - 4) + "px";
 }
 
 (function(){
-  document.querySelectorAll(".allocation__bar .segment").forEach(seg => {
-    seg.addEventListener("mouseenter", () => showAllocationTooltip(seg));
-    seg.addEventListener("mouseleave", () => {
-      const t = document.getElementById("allocation-tooltip");
-      if (t) t.hidden = true;
+  const bar = document.getElementById("allocation-bar");
+  if (bar){
+    bar.addEventListener("mouseover", (e) => {
+      const seg = e.target.closest(".segment");
+      if (seg) showAllocationTooltip(seg);
     });
-  });
+    bar.addEventListener("mouseout", hideAllocationTooltip);
+  }
   updateAllocation();
 })();
 
@@ -1215,8 +1256,15 @@ const MA = POINTS.map((c,i)=>{
 /* ------------------------------------------------------------------ table */
 const q = document.getElementById("q");
 const filter = document.getElementById("filter");
+const showSel = document.getElementById("show");
 const rows = document.getElementById("rows");
 const count = document.getElementById("count");
+
+function shownLimit(){
+  /* The Show dropdown: 10 by default, "all" means every transaction. */
+  const v = showSel.value;
+  return v === "all" ? Infinity : (parseInt(v, 10) || 10);
+}
 
 function visible(){
   const term = q.value.trim().toLowerCase();
@@ -1239,8 +1287,22 @@ function visible(){
 }
 
 function render(){
-  const v = visible();
-  count.textContent = v.length + " shown of " + TX.length;
+  /* Rank before limiting: a bare number search pins the exact transaction
+     first, then the ordinary newest-first order for the remaining matches. */
+  let all = visible();
+  const term = q.value.trim();
+  let pinned = null;
+  if (/^\d+$/.test(term)){
+    const want = parseInt(term, 10);
+    if (all.some(t => t.n === want)){
+      pinned = want;
+      all = all.filter(t => t.n === want).concat(all.filter(t => t.n !== want));
+    }
+  }
+  const total = all.length;
+  const v = all.slice(0, shownLimit());
+  count.textContent = "showing " + v.length + " of " + total +
+    (total === TX.length ? " transactions" : " matching transactions");
   if (!v.length){
     rows.innerHTML = '<tr><td colspan="7" class="empty-msg">No transactions match.</td></tr>';
     return;
@@ -1253,7 +1315,7 @@ function render(){
     const dCell = d === null
       ? (t.depositText ? '<span style="color:var(--gold)">' + esc(t.depositText) + "</span>" : "&mdash;")
       : '<span class="dep">' + money(d) + "</span>";
-    return '<tr id="tx-' + t.n + '"' + (t.private ? ' class="priv"' : "") + ">"
+    return '<tr id="tx-' + t.n + '"' + (t.private ? ' class="priv"' : (pinned !== null && t.n === pinned ? ' class="pin"' : "")) + ">"
       + '<td class="n">' + t.n + "</td>"
       + '<td class="date">' + esc(t.dateText || "—") + "</td>"
       + '<td class="r">' + wCell + "</td>"
@@ -1268,6 +1330,7 @@ function render(){
 
 q.addEventListener("input", render);
 filter.addEventListener("change", render);
+showSel.addEventListener("change", render);
 document.getElementById("print").addEventListener("click", ()=>window.print());
 render();
 
@@ -1595,6 +1658,18 @@ def check(data_path: Path, logo_path: Path):
             f"{n} shown of {n}" in index_html,
             f"index.html shows the transaction count ({n})",
         )
+        expect('<option value="10" selected>10</option>' in index_html and "shownLimit()" in index_html,
+               "the ledger table shows the newest ten by default with a Show dropdown")
+        expect('showSel.addEventListener("change", render);' in index_html,
+               "changing the Show dropdown re-renders the table")
+        expect("/^\\d+$/.test(term)" in index_html and "t.n === want" in index_html,
+               "a bare number search pins the exact transaction first")
+        expect(".sort((a, b) => b.value - a.value)" in index_html and "bar.innerHTML" in index_html,
+               "the allocation bar is rebuilt largest first")
+        expect(".allocation__legend .amt" in index_html and "money(v.value)" in index_html,
+               "the allocation legend shows dollars with each category")
+        expect('tabindex="0" data-cat' in index_html and "toggleAllocationFocus" in index_html,
+               "the allocation legend rows are focusable and highlight their segment")
         expect("return noteLinks(esc(t.notes));" in index_html,
                "index.html links a note's transaction reference after escaping the note")
         expect('href="#tx-' in index_html and "a.txref" in index_html,
