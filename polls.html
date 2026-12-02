@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://flamingoandcactus.com/polls.html">
 <meta property="og:image" content="https://flamingoandcactus.com/apple-touch-icon.png?v=392d9156d4">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/polls.html#webpage","url":"https://flamingoandcactus.com/polls.html","name":"Polls | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-01T20:25:55-05:00"}]}</script>
 <link rel="stylesheet" href="assets/site.css?v=ff840e0341">
 </head>
 <body data-theme="classic" data-default-theme="classic" data-star-animation="comic">
@@ -80,8 +80,9 @@ function csv(t){var r=[],row=[],f="",i=0;for(;i<t.length;i++){var c=t[i];
 if(c=='"'){if(t[i+1]=='"'){f+='"';i++;}else{var q=true;i++;while(i<t.length&&q){if(t[i]=='"'){if(t[i+1]=='"'){f+='"';i++;}else{q=false;}i++;}else{f+=t[i];i++;}}i--;}}
 else if(c==","){row.push(f);f="";}else if(c=="\n"){row.push(f);r.push(row);row=[];f="";}else if(c!="\r"){f+=c;}}
 if(f.length||row.length){row.push(f);r.push(row);}return r;}
-function pick(rows){var out=[];for(var i=1;i<rows.length;i++){var R=rows[i];if(!R||!R.length)continue;
-var vote=(R[1]||"").trim().toLowerCase();var comment=(R[2]||"").trim();out.push({vote:vote,comment:comment});}return out;}
+function pick(rows){var out=[];for(var i=0;i<rows.length;i++){var R=rows[i];if(!R||!R.length)continue;
+var vote=(R[1]||"").trim().toLowerCase();if(vote.indexOf("yes")!==0&&vote.indexOf("no")!==0)continue;
+var comment=(R[2]||"").trim();out.push({vote:vote,comment:comment});}return out;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 var secs=document.querySelectorAll("section.poll");
 var charts=[];
