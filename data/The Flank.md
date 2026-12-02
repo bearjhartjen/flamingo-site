@@ -988,7 +988,7 @@
 - **Savings:** $0.00
 - **Deep savings:** $5,731.87
 - **Private:** no
-- **Notes:** Approved by Bear
+- **Notes:** This deposit was a misc recounting of coins on hand and various other sources. Approved by Bear.
 - **Transaction was made on:** 11-28-2026
 
 ---
@@ -1006,7 +1006,7 @@
 - **Savings:** $0.00
 - **Deep savings:** $5,747.34
 - **Private:** no
-- **Notes:** Approved by Bear
+- **Notes:** This deposit was interest from the deep savings share certificate. Approved by Bear.
 - **Transaction was made on:** 11-30-2026
 
 ---
