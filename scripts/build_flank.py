@@ -66,6 +66,7 @@ PRIVATE_TX = frozenset({6, 18, 22, 24, 25, 27, 30, 31, 33, 34, 36, 39, 40, 44,
 QUOTE_PDFS = {
     1: "quote-tx-01-ebay.pdf",
     8: "quote-tx-08-ebay.pdf",
+    35: "quote-tx-35-rotary.pdf",
     38: "quote-tx-38-ebay.pdf",
     45: "quote-tx-45-pcbway.pdf",
     53: "quote-tx-53-amazon.pdf",
