@@ -60,6 +60,25 @@ CHART_SRC = ROOT / "assets" / "chart.umd.min.js"
 PRIVATE_TX = frozenset({6, 18, 22, 24, 25, 27, 30, 31, 33, 34, 36, 39, 40, 44,
                         48, 53, 54, 55, 56, 58, 59, 60, 61, 62, 65, 68, 74, 76})
 
+# Published quote PDFs, by transaction. The ledger's Notes column gets a
+# blue "Quote (PDF)" link for each one, opening the file from the site's
+# uploads directory. Keep this in step with data/pages/quotes.html.
+QUOTE_PDFS = {
+    1: "quote-tx-01-ebay.pdf",
+    8: "quote-tx-08-ebay.pdf",
+    38: "quote-tx-38-ebay.pdf",
+    45: "quote-tx-45-pcbway.pdf",
+    53: "quote-tx-53-amazon.pdf",
+    63: "quote-tx-63-spotify.pdf",
+    69: "quote-tx-69-canva.pdf",
+    70: "quote-tx-70-godaddy.pdf",
+    71: "quote-tx-71-opencode.pdf",
+    72: "quote-tx-72-mouser.pdf",
+    79: "quote-tx-79-apple.pdf",
+    80: "quote-tx-80-opencode.pdf",
+    81: "quote-tx-81-apmex.pdf",
+}
+
 
 # --------------------------------------------------------------------------- logo
 def logo_data_uri(path: Path) -> str:
@@ -133,6 +152,7 @@ def parse_records(data_path: Path):
                 "savings": money(f.get("savings", ""))[0],
                 "deepSavings": money(f.get("deep savings", ""))[0],
                 "notes": notes,
+                "quote": QUOTE_PDFS.get(num, ""),
                 "enc": enc,
                 "nlen": nlen,
                 "date": iso,
@@ -368,6 +388,8 @@ CSS = r'''  :root{
   td.silver{white-space:nowrap;color:var(--gold)}
   td.notes{color:var(--ink2);font-size:13.5px;line-height:1.45}
   a.txref{color:var(--link);text-decoration:underline}
+  a.quotelink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
+  a.quotelink:hover{text-decoration-thickness:2px}
   tbody tr.flash{background:#fff3bf}
   .with{color:var(--down)}
   .dep{color:var(--up)}
@@ -375,7 +397,7 @@ CSS = r'''  :root{
   .empty-msg{color:var(--muted);text-align:center;padding:26px;font-style:italic}
 
   /* ---------- lock ---------- */
-  table.locked tr.priv td.notes{filter:blur(5px);user-select:none;pointer-events:none}
+  table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
   .lockbox{margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted)}
   .lockbox input{
     font:14px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
@@ -604,9 +626,16 @@ function noteLinks(html){
   });
 }
 function noteCell(t){
-  if (t.notes) return noteLinks(esc(t.notes));
-  if (t.enc) return esc(placeholderText(typeof t.nlen === "number" ? t.nlen : 40));
-  return "";
+  let body = "";
+  if (t.notes) body = noteLinks(esc(t.notes));
+  else if (t.enc) body = esc(placeholderText(typeof t.nlen === "number" ? t.nlen : 40));
+  let html = body ? '<span class="notetext">' + body + "</span>" : "";
+  if (t.quote){
+    if (html) html += " ";
+    html += '<a class="quotelink" href="../uploads/' + esc(t.quote) +
+            '" target="_blank" rel="noopener">Quote (PDF)</a>';
+  }
+  return html;
 }
 
 /* ------------------------------------------------------------------ summary */
@@ -1670,8 +1699,19 @@ def check(data_path: Path, logo_path: Path):
                "the allocation legend shows dollars with each category")
         expect('tabindex="0" data-cat' in index_html and "toggleAllocationFocus" in index_html,
                "the allocation legend rows are focusable and highlight their segment")
-        expect("return noteLinks(esc(t.notes));" in index_html,
+        expect("if (t.notes) body = noteLinks(esc(t.notes));" in index_html,
                "index.html links a note's transaction reference after escaping the note")
+        expect("a.quotelink" in index_html and "Quote (PDF)" in index_html,
+               "index.html carries the blue quote link style and label")
+        expect('"quote":"quote-tx-53-amazon.pdf"' in index_html,
+               "index.html carries tx 53's quote file for the note link")
+        expect('href="../uploads/' in index_html,
+               "quote links point at the built uploads directory")
+        missing_quotes = [f"tx {n}: {name}" for n, name in QUOTE_PDFS.items()
+                          if not (ROOT / "assets" / "uploads" / name).is_file()]
+        expect(not missing_quotes,
+               "every quote link points at a PDF in assets/uploads"
+               + (": " + ", ".join(missing_quotes) if missing_quotes else ""))
         expect('href="#tx-' in index_html and "a.txref" in index_html,
                "index.html turns a note's transaction reference into a blue in-page link")
         expect("<tr id=\"tx-' + t.n" in index_html,

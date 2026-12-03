@@ -108,6 +108,14 @@
       "description": "Lamoka1 flyers, spec sheets, and promotional PDFs from the Flamingo & Cactus booth.",
       "heading": "",
       "hidden": true
+    },
+    {
+      "slug": "quotes",
+      "nav": "Quotes",
+      "title": "Quotes | Flamingo & Cactus",
+      "description": "",
+      "heading": "",
+      "hidden": true
     }
   ]
 }

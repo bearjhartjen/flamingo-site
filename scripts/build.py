@@ -556,22 +556,29 @@ def _clean_href(href: str) -> str | None:
     if h.startswith(("http://", "https://", "mailto:", "tel:")):
         return h
     if h.startswith("#"):
-        return h
+        return h if h == "#" or re.fullmatch(r"#[A-Za-z0-9_-]{1,40}", h) else None
+    # A fragment is allowed only on a page link, and only as a simple
+    # anchor (quotes.html#tx-71), never on a file or with odd characters.
+    path, _, frag = h.partition("#")
+    if frag and not (path.lower().endswith(".html")
+                     and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", frag)):
+        return None
+    suffix = f"#{frag}" if frag else ""
     # Absolute paths: safe page paths and uploaded files (no empty segments, no "//").
-    if h.startswith("/"):
-        if h.startswith("//"):
+    if path.startswith("/"):
+        if path.startswith("//"):
             return None
-        segs = h.lstrip("/").split("/")
-        if h == "/" or (all(segs) and all(re.fullmatch(r"[A-Za-z0-9_.-]+", s) for s in segs)
-                        and segs[-1].lower().endswith((".html", ".pdf"))):
-            return h
+        segs = path.lstrip("/").split("/")
+        if path == "/" or (all(segs) and all(re.fullmatch(r"[A-Za-z0-9_.-]+", s) for s in segs)
+                           and segs[-1].lower().endswith((".html", ".pdf"))):
+            return path + suffix
         return None
     # Relative page links (index.html), subpage links (flank/index.html), and
     # uploaded files (uploads/foo.pdf).
-    segs = h.split("/")
+    segs = path.split("/")
     if (all(segs) and all(re.fullmatch(r"[A-Za-z0-9_.-]+", s) for s in segs)
             and segs[-1].lower().endswith((".html", ".pdf"))):
-        return h
+        return path + suffix
     return None
 
 
@@ -659,7 +666,12 @@ class _Sanitize(HTMLParser):
         elif tag == "div":
             cls = ad.get("class", "")
             if cls == "card":
-                self.out.append('<div class="card">')
+                # Transaction cards on the quotes page carry a stable
+                # tx-N anchor so the ledger can deep-link to one quote.
+                cid = ad.get("id", "")
+                id_attr = (f' id="{cid}"'
+                           if re.fullmatch(r"tx-[0-9]{1,3}", cid) else "")
+                self.out.append(f'<div class="card"{id_attr}>')
             elif cls == "evsrc":
                 self.out.append('<div class="evsrc">')
             else:
@@ -1594,7 +1606,8 @@ STAR_SUB = "Click me"
 # Links that live in the footer rather than the menu, so the menu stays
 # short on a phone. Each is rendered only when its page exists.
 FOOTER_LINKS = (("latest", "News"), ("feedback", "Feedback"),
-                ("promotional", "Promotional"), ("settings", "Settings"))
+                ("promotional", "Promotional"), ("quotes", "Quotes"),
+                ("settings", "Settings"))
 FOOTER_EXTERNAL_LINKS = (("Logo", "https://github.com/bearjhartjen/Flamingoncactuslogo"),)
 
 # Inbox for the contact form. Submissions POST here and FormSubmit forwards
@@ -4230,9 +4243,18 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             bad = sanitize(f'<a href="{bad_href}">Hi</a>')
             expect("href=" not in bad and "Hi" in bad, f"sanitizer drops hostile href {bad_href}")
         for good_href in ("https://example.com/x", "flank/index.html", "index.html", "#",
+                           "quotes.html#tx-71", "/quotes.html#tx-71",
                            "mailto:a@b.com", "tel:+16072056663"):
             good = sanitize(f'<a href="{good_href}">Hi</a>')
             expect(f'href="{good_href}"' in good, f"sanitizer keeps safe href {good_href}")
+        for bad_anchor in ("uploads/x.pdf#tx-1", "quotes.html#bad fragment", "quotes.html#a/b"):
+            bad = sanitize(f'<a href="{bad_anchor}">Hi</a>')
+            expect("href=" not in bad, f"sanitizer drops bad anchor {bad_anchor}")
+        card_anchor = sanitize('<div class="card" id="tx-71">x</div>')
+        expect(card_anchor == '<div class="card" id="tx-71">x</div>',
+               "sanitizer keeps the tx-N card anchor")
+        expect('id=' not in sanitize('<div class="card" id="evil">x</div>'),
+               "sanitizer drops a non-tx card id")
         # FIX 2-ish handled in flank check; FIX 3: 150px capped in CSS
         expect(".canvas .t-big{font-size:min(12vw,44px) !important;line-height:1.15}" in idx,
                "40px-or-bigger inline titles carry a phone cap via the t-big class (tuned for ~393px modern phones)")
@@ -4749,6 +4771,20 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('href="promotional.html"' in idx and '>Promotional</a>' in idx,
                "Promotional sits in the footer with Settings")
         expect("promotional" not in sm, "sitemap keeps the footer pages unlisted")
+        quotes_built = tmp / "quotes.html"
+        expect(quotes_built.is_file(), "the quotes page builds")
+        if quotes_built.is_file():
+            quotes_html = quotes_built.read_text(encoding="utf-8")
+            expect('href="quotes.html"' in idx and '>Quotes</a>' in idx,
+                   "Quotes sits in the footer")
+            expect("quotes.html" not in sm, "sitemap keeps the quotes page unlisted")
+            anchors = re.findall(r'<div class="card" id="(tx-[0-9]{1,3})">', quotes_html)
+            expect(anchors and len(anchors) == len(set(anchors)),
+                   "every quote card carries a unique tx-N anchor")
+            pdfs = sorted(set(re.findall(r'href="(uploads/quote-tx-[^"]+\.pdf)"', quotes_html)))
+            expect(bool(pdfs), "quote cards link their PDFs")
+            expect(all((uploads_dir / h.split("/", 1)[1]).is_file() for h in pdfs),
+                   "every linked quote PDF exists in uploads")
         settings_meta = next((p for p in site["pages"] if p["slug"] == "settings"), {})
         if not settings_meta.get("hidden"):
             expect('>Settings</a>' in idx,
