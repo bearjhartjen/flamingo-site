@@ -191,6 +191,8 @@
   td.silver{white-space:nowrap;color:var(--gold)}
   td.notes{color:var(--ink2);font-size:13.5px;line-height:1.45}
   a.txref{color:var(--link);text-decoration:underline}
+  a.quotelink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
+  a.quotelink:hover{text-decoration-thickness:2px}
   tbody tr.flash{background:#fff3bf}
   .with{color:var(--down)}
   .dep{color:var(--up)}
@@ -198,7 +200,7 @@
   .empty-msg{color:var(--muted);text-align:center;padding:26px;font-style:italic}
 
   /* ---------- lock ---------- */
-  table.locked tr.priv td.notes{filter:blur(5px);user-select:none;pointer-events:none}
+  table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
   .lockbox{margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted)}
   .lockbox input{
     font:14px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
