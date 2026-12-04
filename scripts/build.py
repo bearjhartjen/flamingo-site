@@ -792,6 +792,7 @@ def sanitize(fragment: str) -> str:
 # ---------------------------------------------------------------------------
 
 CSS = r'''  :root{
+    color-scheme:light dark;
     --paper:#fbfaf7;
     --paper2:#f1ece2;
     --ink:#1f1a17;
@@ -850,6 +851,7 @@ CSS = r'''  :root{
     --poll-yes:#4fbf82;
     --poll-no:#e07a6f;
   }
+  body[data-theme="ink"],body[data-theme="midnight"]{color-scheme:dark}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{
@@ -2877,7 +2879,11 @@ SITE_JS = r'''(function () {
   }
 
   var saved = savedTheme();
-  if (THEMES.indexOf(saved) !== -1) { body.dataset.theme = saved; }
+  if (THEMES.indexOf(saved) !== -1) {
+    body.dataset.theme = saved;
+  } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    body.dataset.theme = "midnight";
+  }
 
   var themeButton = document.getElementById("theme-toggle");
   function labelThemeButton() {
@@ -3248,7 +3254,9 @@ SITE_JS = r'''(function () {
 # paint so Midnight visitors never see a white flash while site.js loads.
 THEME_BOOT_TAG = ("<script>try{var t=localStorage.getItem('fc-theme');"
                   "if(t==='midnight'||t==='classic'||t==='parchment'||t==='ink')"
-                  "document.body.dataset.theme=t}catch(_){}</script>\n")
+                  "document.body.dataset.theme=t;"
+                  "else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)"
+                  "document.body.dataset.theme='midnight'}catch(_){}</script>\n")
 
 
 def minify_css(css: str) -> str:
@@ -3532,6 +3540,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         "<head>\n"
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="color-scheme" content="light dark">\n'
         '<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">\n'
         '<meta http-equiv="Pragma" content="no-cache">\n'
         '<meta http-equiv="Expires" content="0">\n'
@@ -3585,6 +3594,7 @@ NOTFOUND = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Page not found &mdash; Flamingo &amp; Cactus</title>
 <meta name="description" content="That page is not here. Use the menu or the link to the home page.">
 <meta name="robots" content="noindex">
@@ -3628,6 +3638,7 @@ CONTACT_ACK = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Message sent &mdash; Flamingo &amp; Cactus</title>
 <meta name="robots" content="noindex">
 __CSSLINK__
@@ -3716,8 +3727,8 @@ def settings_panel_html(default_theme: str) -> str:
         '<button type="button" class="settheme" data-theme-choice="">\n'
         '  <span class="setchip setchip-reset">\u21ba</span>\n'
         '  <span class="setname">Site default</span>\n'
-        f'  <span class="setdesc">The site\u2019s own look \u2014 '
-        f'{SETTINGS_NAMES.get(default_theme, default_theme)} right now</span>\n'
+        '  <span class="setdesc">Follow your device theme, or the site\u2019s '
+        f'{SETTINGS_NAMES.get(default_theme, default_theme).lower()} look</span>\n'
         "</button>"
     )
     return (
@@ -3744,6 +3755,8 @@ if(!panel)return;
 var cards=panel.querySelectorAll(".settheme");
 var note=document.getElementById("set-saved");
 function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}return THEMES.indexOf(t)>-1?t:null;}
+function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
+function effectiveDefault(){return prefersDark()?"midnight":DEFAULT;}
 function mark(){
   var cur=saved()||"";
   for(var i=0;i<cards.length;i++){
@@ -3753,7 +3766,7 @@ function mark(){
   }
 }
 function label(){var tb=document.getElementById("theme-toggle");
-  if(tb)tb.textContent=(body.getAttribute("data-theme")==="midnight")?"Light mode":"Dark mode";}
+  if(tb)tb.textContent=(body.getAttribute("data-theme")==="midnight"||body.getAttribute("data-theme")==="ink")?"Light mode":"Dark mode";}
 function say(msg){if(note){note.textContent=msg;note.hidden=false;}}
 function pick(t){
   var was=saved();
@@ -3761,10 +3774,11 @@ function pick(t){
     if(t){localStorage.setItem("fc-theme",t);}
     else{localStorage.removeItem("fc-theme");}
   }catch(_){}
-  body.setAttribute("data-theme",t||DEFAULT);
+  body.setAttribute("data-theme",t||effectiveDefault());
   label();mark();
   var name=t?NAMES[t]:"the site default";
   if(t&&t===was){say(name+" is already on for this device.");}
+  else if(!t){say("Saved \u2014 following your device theme on this device.");}
   else{say("Saved \u2014 "+name+" is now on for this device.");}
 }
 for(var i=0;i<cards.length;i++){(function(c){

@@ -18,7 +18,11 @@
   }
 
   var saved = savedTheme();
-  if (THEMES.indexOf(saved) !== -1) { body.dataset.theme = saved; }
+  if (THEMES.indexOf(saved) !== -1) {
+    body.dataset.theme = saved;
+  } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    body.dataset.theme = "midnight";
+  }
 
   var themeButton = document.getElementById("theme-toggle");
   function labelThemeButton() {
