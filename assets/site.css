@@ -1,4 +1,5 @@
 :root{
+color-scheme:light dark;
 --paper:#fbfaf7;
 --paper2:#f1ece2;
 --ink:#1f1a17;
@@ -57,6 +58,7 @@ body[data-theme="midnight"]{
 --poll-yes:#4fbf82;
 --poll-no:#e07a6f;
 }
+body[data-theme="ink"],body[data-theme="midnight"]{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
