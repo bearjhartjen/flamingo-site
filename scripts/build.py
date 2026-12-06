@@ -5166,6 +5166,12 @@ process.stdout.write(JSON.stringify(out));
                "for cool visuals. More information on this unit will be available later." in products_html
                and "availible" not in products_html,
                "the U-till explanation is present and spelled correctly")
+        expect("<u>U-till</u>" in products_html
+               and "<u>The U-till</u>" not in products_html,
+               "the U-till heading is just U-till")
+        expect(products_html.find("<u>U-till</u>") != -1
+               and products_html.find("<u>U-till</u>") < products_html.find("<u>The Lamoka1/2</u>"),
+               "U-till is featured at the top of the products page")
         expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
                and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,
                "the DEV-Brain Order now button survives exactly once, unchanged")
