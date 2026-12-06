@@ -1,6 +1,11 @@
-# Flamingo & Cactus — website repo
+# Flamingo & Cactus website repository
 
-This is the full repository responsible for the content of https://flamingoandcactus.com 
+Source and generated output for https://flamingoandcactus.com.
 
-Product renders may be embedded in from other repositories to spread out the storage usage. 
+- Site source data: `data/`
+- Page text: `data/pages/<slug>.md` (Markdown) or `<slug>.html` (hand-shaped markup)
+- Builder scripts: `scripts/build.py`, `scripts/page_extras.py`
+- Generated site output: `site/`
+- Operating methods: `OPERATIONS.md`
 
+Product renders may be embedded from other repositories to reduce storage in this repository.

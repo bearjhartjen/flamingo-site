@@ -584,7 +584,7 @@ def _clean_href(href: str) -> str | None:
 
 _REMOTE_IMG = re.compile(
     r"https://raw\.githubusercontent\.com/bearjhartjen/"
-    r"(?:Lamoka1-half|Lamoka1-DEV-Brain)/master/Images/[A-Za-z0-9._-]+\.(?:webp|png)")
+    r"(?:Lamoka1-half|Lamoka1-DEV-Brain|U-till)/master/Images/[A-Za-z0-9._-]+\.(?:webp|png)")
 
 def _clean_src(src: str) -> str | None:
     s = (src or "").strip()
@@ -3343,13 +3343,14 @@ def lazy_images(fragment: str, eager_first: bool = False) -> str:
 
 _IMAGE_SIZES: dict = {}
 
-# The two product renders live in the product repos and are linked by URL.
+# The product renders live in the product repos and are linked by URL.
 # They have no local file to measure, so their intrinsic size is recorded
 # here to keep the page from jumping while they load.
 REMOTE_IMAGE_SIZES: dict = {
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp": (1064, 1064),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp": (440, 440),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp": (1064, 448),
+    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-iso.webp": (1064, 784),
 }
 
 
@@ -3804,9 +3805,190 @@ def place_settings(body_html: str, default_theme: str) -> tuple:
     return placed, SETTINGS_SCRIPT.replace("__DEFAULT__", default_theme)
 
 
+def _md_inline(text: str) -> str:
+    """Inline markdown: code, images, links, bold, italic.
+
+    Code spans, images, links and raw HTML tags are swapped for private-use
+    placeholders while emphasis runs, so an underscore or asterisk inside a
+    URL or attribute can never be turned into emphasis (which would corrupt
+    the href/src and get the link dropped by the sanitizer). They are put
+    back at the end.
+    """
+    held: dict[str, str] = {}
+
+    def hold(rendered: str) -> str:
+        token = f"\ue000{len(held)}\ue000"
+        held[token] = rendered
+        return token
+
+    # code spans first (no nested formatting inside)
+    t = re.sub(r"`([^`]+)`",
+               lambda m: hold("<code>" + html.escape(m.group(1)) + "</code>"),
+               text)
+    # images ![alt](src) before links, so the leading ! is consumed
+    t = re.sub(
+        r"!\[([^\]]*)\]\(([^)]+)\)",
+        lambda m: hold('<img src="' + html.escape(m.group(2), quote=True) +
+                       '" alt="' + html.escape(m.group(1), quote=True) + '">'),
+        t)
+    # links [text](href); the label is escaped, not parsed recursively
+    t = re.sub(
+        r"\[([^\]]+)\]\(([^)]+)\)",
+        lambda m: hold('<a href="' + html.escape(m.group(2), quote=True) +
+                       '">' + html.escape(m.group(1)) + '</a>'),
+        t)
+    # raw HTML tags already in the text (safe inline spans, etc.)
+    t = re.sub(r"<[^>]+>", lambda m: hold(m.group(0)), t)
+    # bold+italic
+    t = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", t)
+    t = re.sub(r"___(.+?)___", r"<strong><em>\1</em></strong>", t)
+    # bold
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"__(.+?)__", r"<strong>\1</strong>", t)
+    # italic
+    t = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", t)
+    t = re.sub(r"(?<!_)_(?!_)(.+?)(?<!_)_(?!_)", r"<em>\1</em>", t)
+    for token, rendered in held.items():
+        t = t.replace(token, rendered)
+    return t
+
+
+def md_to_html(md: str) -> str:
+    """Small stdlib markdown -> HTML for page content.
+
+    Supports: headings (#..###), paragraphs, blank lines, unordered/ordered
+    lists, blockquotes, hr, fenced code blocks, and inline formatting.
+    Raw HTML lines/blocks are passed through so placeholders and hand-written
+    embeds still work.
+    """
+    lines = md.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    out = []
+    i = 0
+    para = []
+
+    def flush_para():
+        if para:
+            text = ' '.join(s.strip() for s in para).strip()
+            if text:
+                out.append('<p>' + _md_inline(text) + '</p>')
+            para.clear()
+
+    def is_html_block_start(s):
+        return bool(re.match(r'\s*<(?:p|h[1-6]|div|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|hr|img|section|article|header|footer|nav|figure|figcaption|pre|form|iframe)(\s|>|/>)', s, re.I))
+
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+
+        # fenced code block
+        if stripped.startswith('```'):
+            flush_para()
+            i += 1
+            code_lines = []
+            while i < len(lines) and not lines[i].strip().startswith('```'):
+                code_lines.append(lines[i])
+                i += 1
+            if i < len(lines):
+                i += 1  # closing fence
+            out.append('<pre><code>' + html.escape('\n'.join(code_lines)) + '</code></pre>')
+            continue
+
+        # blank line
+        if not stripped:
+            flush_para()
+            i += 1
+            continue
+
+        # raw HTML block/line passthrough
+        if is_html_block_start(stripped):
+            flush_para()
+            out.append(line.rstrip())
+            i += 1
+            continue
+
+        # hr
+        if re.match(r'^(?:-{3,}|\*{3,}|_{3,})\s*$', stripped):
+            flush_para()
+            out.append('<hr>')
+            i += 1
+            continue
+
+        # heading
+        m = re.match(r'^(#{1,6})\s+(.*)$', stripped)
+        if m:
+            flush_para()
+            level = len(m.group(1))
+            out.append(f'<h{level}>' + _md_inline(m.group(2).strip()) + f'</h{level}>')
+            i += 1
+            continue
+
+        # blockquote
+        if stripped.startswith('> '):
+            flush_para()
+            qlines = []
+            while i < len(lines) and lines[i].strip().startswith('> '):
+                qlines.append(lines[i].strip()[2:])
+                i += 1
+            inner = ' '.join(qlines).strip()
+            out.append('<blockquote><p>' + _md_inline(inner) + '</p></blockquote>')
+            continue
+
+        # unordered list
+        if re.match(r'^[-*+]\s+', stripped):
+            flush_para()
+            out.append('<ul>')
+            while i < len(lines) and re.match(r'^[-*+]\s+', lines[i].strip()):
+                item = re.sub(r'^[-*+]\s+', '', lines[i].strip())
+                out.append('<li>' + _md_inline(item) + '</li>')
+                i += 1
+            out.append('</ul>')
+            continue
+
+        # ordered list
+        if re.match(r'^\d+[.)]\s+', stripped):
+            flush_para()
+            out.append('<ol>')
+            while i < len(lines) and re.match(r'^\d+[.)]\s+', lines[i].strip()):
+                item = re.sub(r'^\d+[.)]\s+', '', lines[i].strip())
+                out.append('<li>' + _md_inline(item) + '</li>')
+                i += 1
+            out.append('</ol>')
+            continue
+
+        # normal text -> paragraph buffer
+        para.append(line)
+        i += 1
+
+    flush_para()
+    return '\n'.join(out)
+
+
+def page_source_path(pages_dir: Path, slug: str) -> Path:
+    """The one editable source file for a page.
+
+    A slug may be authored as markdown (``<slug>.md``) or as an HTML
+    fragment (``<slug>.html``), never both: two files with one published
+    page is exactly how a stale edit gets silently ignored. A double source
+    stops the build with the two paths so the fix is obvious.
+    """
+    md = pages_dir / f"{slug}.md"
+    html = pages_dir / f"{slug}.html"
+    if md.is_file() and html.is_file():
+        raise SystemExit(
+            f"error: page '{slug}' has both {md.name} and {html.name}; "
+            "keep exactly one source file")
+    if md.is_file():
+        return md
+    return html
+
+
 def read_body(pages_dir: Path, slug: str) -> str:
-    p = pages_dir / f"{slug}.html"
-    return p.read_text(encoding="utf-8") if p.is_file() else ""
+    """Read page content. Markdown is rendered to HTML before sanitizing."""
+    src = page_source_path(pages_dir, slug)
+    if not src.is_file():
+        return ""
+    text = src.read_text(encoding="utf-8")
+    return md_to_html(text) if src.suffix == ".md" else text
 
 
 def commit_timestamp(repo_root: Path | None = None,
@@ -3887,10 +4069,13 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                     _IMAGE_SIZES[n] = dim
 
     for p in site["pages"]:
+        src = page_source_path(pages_dir, p["slug"])
         raw = read_body(pages_dir, p["slug"])
         clean = sanitize(raw)
-        if write_back and clean != raw:
-            write_text_atomic(pages_dir / f"{p['slug']}.html", clean)
+        # Write-back only for .html sources. .md sources are the human-edited
+        # source of truth and must not be overwritten by sanitized HTML.
+        if write_back and src.suffix == ".html" and clean != raw:
+            write_text_atomic(src, clean)
         write_text_atomic(out_dir / f"{p['slug']}.html",
             render_page(site["title"], site["tagline"], site["footer"],
         site["theme"], site["pages"], p["slug"], clean, logo_uri,
@@ -4255,11 +4440,18 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                 "master/Images/lamoka1-2-render-top.webp")
         expect(good in sanitize(f'<img src="{good}" alt="x">'),
                "sanitizer keeps a render URL from the product repos")
+        utill = ("https://raw.githubusercontent.com/bearjhartjen/U-till/"
+                 "master/Images/u-till-render-iso.webp")
+        expect(utill in sanitize(f'<img src="{utill}" alt="x">'),
+               "sanitizer keeps the U-till render URL from its repo")
         for bad in (good.replace("bearjhartjen", "someoneelse"),
                     good.replace("https://", "http://"),
                     good.replace("/master/", "/main/"),
                     good + "?x=1",
-                    good.replace("/Images/", "/Images/../")):
+                    good.replace("/Images/", "/Images/../"),
+                    utill.replace("bearjhartjen", "someoneelse"),
+                    utill.replace("/master/", "/main/"),
+                    utill + "?x=1"):
             expect(bad not in sanitize(f'<img src="{bad}" alt="x">'),
                    "sanitizer still drops an off-site image: " + bad[:58])
         expect('width="1064" height="1064"' in size_images(f'<img src="{good}" alt="">', {}),
@@ -4605,7 +4797,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(".cf-status[hidden]{display:none}" in CSS and ".cf-done[hidden]" in CSS and ".cf-error[hidden]" in CSS,
                "the status line and panels stay hidden until used")
         evc = ((tmp / "events.html").read_text(encoding="utf-8") if (tmp / "events.html").is_file() else "") + "\n" + _css
-        if "[event calendar]" in (pages_dir / "events.html").read_text(encoding="utf-8"):
+        _ev_src = page_source_path(pages_dir, "events")
+        _ev_src_txt = _ev_src.read_text(encoding="utf-8") if _ev_src.is_file() else ""
+        if "[event calendar]" in _ev_src_txt:
             expect('id="evcal"' in evc and 'var EV=' in evc,
                    "events page swaps the calendar in where the marker was")
             expect("[event calendar]" not in evc,
@@ -4622,7 +4816,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                    "calendar event dots are centered green dots")
         prdb = (tmp / "products-deep.html").read_text(encoding="utf-8") if (tmp / "products-deep.html").is_file() else ""
         prd = (tmp / "products.html").read_text(encoding="utf-8") if (tmp / "products.html").is_file() else ""
-        if (pages_dir / "products-deep.html").is_file():
+        if page_source_path(pages_dir, "products-deep").is_file():
             expect('href="products-deep.html"' in prd,
                    "products page links the hidden deep-explanations page")
             expect("VPT24-6670" in prdb and "VPT24-6670" not in prd,
@@ -4852,9 +5046,10 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("star-badge" not in products_html and "gem-badge" not in products_html
                and "has-badges" not in products_html,
                "subpages carry no badges and no reserved top space for them")
-        expect(products_html.count('class="gh-repo"') == 2
+        expect(products_html.count('class="gh-repo"') == 3
                and 'data-gh-repo="bearjhartjen/Lamoka1-half"' in products_html
-               and 'data-gh-repo="bearjhartjen/Lamoka1-DEV-Brain"' in products_html,
+               and 'data-gh-repo="bearjhartjen/Lamoka1-DEV-Brain"' in products_html
+               and 'data-gh-repo="bearjhartjen/U-till"' in products_html,
                "each product carries its own live GitHub strip")
         expect("[github-stats:" not in products_html,
                "the GitHub strip marker never leaks onto the product page")
@@ -4947,21 +5142,79 @@ process.stdout.write(JSON.stringify(out));
         expect("raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/"
                "lamoka1-2-render-top.webp" in products_html
                and "raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/"
-                   "lamoka1-dev-brain-render-top.webp" in products_html,
+                   "lamoka1-dev-brain-render-top.webp" in products_html
+               and "raw.githubusercontent.com/bearjhartjen/U-till/master/Images/"
+                   "u-till-render-iso.webp" in products_html,
                "the products page links the renders from their repos")
         expect("raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/"
                "lamoka1-2-render-top-440.webp" in index_html,
                "the home page links its thumbnail from the repo")
         expect("uploads/lamoka1-2-render" not in products_html
                and "uploads/lamoka1-dev-brain-render" not in products_html
+               and "uploads/u-till-render" not in products_html
                and "uploads/lamoka1-2-render" not in index_html,
                "no local render copies are referenced")
-        expect(not [p for p in (tmp / "uploads").glob("lamoka1*render*")],
+        expect(not [p for p in (tmp / "uploads").glob("lamoka1*render*")]
+               and not [p for p in (tmp / "uploads").glob("u-till*render*")],
                "no render files are copied into the built site")
         expect('width="1064" height="1064"' in products_html
                and 'width="1064" height="448"' in products_html
+               and 'width="1064" height="784"' in products_html
                and 'width="440" height="440"' in index_html,
                "the repo renders carry their intrinsic sizes")
+        expect("The U-till unit will be a handheld device featuring an RGB matrix "
+               "for cool visuals. More information on this unit will be available later." in products_html
+               and "availible" not in products_html,
+               "the U-till explanation is present and spelled correctly")
+        expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
+               and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,
+               "the DEV-Brain Order now button survives exactly once, unchanged")
+        latest_html = (tmp / "latest.html").read_text(encoding="utf-8")
+        expect(page_source_path(pages_dir, "latest").suffix == ".md"
+               and "<h1 class=\"t-giant\">Latest and greatest</h1>" in latest_html
+               and "<h2>Headline of the group</h2>" in latest_html,
+               "the news page is authored as markdown and keeps its hand-shaped heading/card")
+        expect("<li>11-28-2026, We are still working on getting the Lamoka1/2" in latest_html
+               and "<li>10-28-2026, We are currently working on fully cancelling" in latest_html,
+               "the news list renders as a real list with every item intact")
+        expect("##" not in latest_html and "<li>- " not in latest_html,
+               "no raw markdown markers leak into the built news page")
+        principles_html = (tmp / "principles.html").read_text(encoding="utf-8")
+        expect('<h2 class="sec" style="font-size:22px"><u>CROS (cost recovery open source)</u></h2>'
+               in principles_html,
+               "the principles page still renders its markdown-sourced heading markup")
+        md_demo = ("# Title\n\nA **bold** and *italic* [link](https://example.com) "
+                   "and `code`.\n\n- one\n- two\n\n1. first\n2. second\n\n"
+                   "> quote\n\n---\n\n```\n<script>x</script>\n```")
+        md_html = md_to_html(md_demo)
+        expect("<h1>Title</h1>" in md_html and "<strong>bold</strong>" in md_html
+               and "<em>italic</em>" in md_html
+               and '<a href="https://example.com">link</a>' in md_html
+               and "<code>code</code>" in md_html,
+               "markdown renders headings and inline formatting")
+        expect("<ul>" in md_html and "<li>one</li>" in md_html and "<ol>" in md_html
+               and "<li>first</li>" in md_html and "<blockquote>" in md_html
+               and "<hr>" in md_html and "<pre><code>&lt;script&gt;" in md_html,
+               "markdown renders lists, quotes, rules and escaped code")
+        expect('<a href="https://example.com/a_b_c">x</a>'
+               in md_to_html("[x](https://example.com/a_b_c)"),
+               "underscores in a link URL are not eaten by italic formatting")
+        expect("<code>a**b**</code>" in md_to_html("`a**b**`"),
+               "emphasis characters inside a code span stay literal")
+        expect(md_to_html('<div class="card">x</div>') == '<div class="card">x</div>',
+               "markdown passes a raw HTML block through to the sanitizer")
+        expect("<script>" not in sanitize(md_to_html("x\n\n<script>alert(1)</script>")),
+               "the sanitizer still removes scripts after markdown rendering")
+        _both = tmp / "_both_sources"
+        _both.mkdir()
+        (_both / "x.md").write_text("# x\n", encoding="utf-8")
+        (_both / "x.html").write_text("<p>x</p>", encoding="utf-8")
+        try:
+            page_source_path(_both, "x")
+            _both_ok = False
+        except SystemExit:
+            _both_ok = True
+        expect(_both_ok, "a page with both .md and .html stops the build")
         if not ok:
             raise SystemExit("check FAILED")
         print(f"check passed in {tmp}")
