@@ -171,6 +171,7 @@ transition:transform .15s ease;
 .canvas img.secimg{display:block;height:auto;margin:12px 0;border:1px solid var(--rule2);border-radius:4px}
 .canvas img.small{width:220px}
 .canvas img.medium{width:420px}
+.canvas img.utill{width:400px}
 .canvas img.full{width:100%}
 .canvas img{max-width:100%}
 .canvas .card{
