@@ -5084,16 +5084,6 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the GitHub strip marker never leaks onto the home page")
         expect('<button type="button" class="themetoggle" id="theme-toggle">' in home_html,
                "the footer theme button is wired for site.js")
-        polls_html = (tmp / "polls.html").read_text(encoding="utf-8")
-        expect("poll-q" not in polls_html and "Open the anonymous form" not in polls_html,
-               "the Polls page drops the repeated question and the anonymous-tab link")
-        chart_at = polls_html.find('<script src="assets/chart.umd.min.js"></script>')
-        poll_at = polls_html.find('var secs=document.querySelectorAll("section.poll")')
-        expect(chart_at != -1 and poll_at != -1 and chart_at < poll_at,
-               "the Polls page loads Chart.js before the poll script")
-        expect("height:1000px" in polls_html and "height:1180px" in polls_html
-               and "height:1260px" in polls_html,
-               "the Polls iframe carries the 1000 / 1180 / 1260 px heights")
         _poll_markup, _poll_js = place_polls(
             "<p>[poll list]</p>",
             {"polls": [{"id": "fit", "title": "Fit", "details": "d",
@@ -5187,10 +5177,10 @@ process.stdout.write(JSON.stringify(out));
                and 'width="672" height="1064"' in products_html
                and 'width="440" height="440"' in index_html,
                "the repo renders carry their intrinsic sizes")
-        expect("The U-till unit will be a handheld device featuring an RGB matrix "
-               "for cool visuals. More information on this unit will be available later." in products_html
-               and "availible" not in products_html,
-               "the U-till explanation is present and spelled correctly")
+        expect("U-till is an open source handheld device designed with as many features reasonable"
+               in products_html
+               and "micro SD card connectivity" in products_html,
+               "the U-till explanation is present")
         expect("<u>U-till</u>" in products_html
                and "<u>The U-till</u>" not in products_html,
                "the U-till heading is just U-till")

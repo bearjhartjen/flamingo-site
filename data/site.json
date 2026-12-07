@@ -22,12 +22,6 @@
       "description": "The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here."
     },
     {
-      "slug": "polls",
-      "nav": "Polls",
-      "title": "Polls | Flamingo & Cactus",
-      "description": "Open polls for Flamingo & Cactus projects and principles."
-    },
-    {
       "slug": "financials",
       "nav": "Financials",
       "title": "Financials | Flamingo & Cactus",
