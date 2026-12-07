@@ -61,6 +61,28 @@ SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 UPLOAD_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf")
 
 
+def asset_render_files(assets_dir: Path) -> list[Path]:
+    """Product renders belong in their product repos, never under assets/."""
+    if not assets_dir.is_dir():
+        return []
+    return sorted(
+        p for p in assets_dir.rglob("*")
+        if p.is_file() and "render" in p.name.lower()
+    )
+
+
+def reject_asset_renders(assets_dir: Path) -> None:
+    """Stop the build when a product render has been copied into the repo."""
+    bad = asset_render_files(assets_dir)
+    if not bad:
+        return
+    listing = "\n".join(f"  {p.relative_to(assets_dir)}" for p in bad)
+    raise SystemExit(
+        "error: product renders must be linked from their product repos, "
+        f"not stored under {assets_dir.name}/:\n{listing}"
+    )
+
+
 def safe_custom_css(value: str | None) -> str:
     """Keep a bounded, user-authored CSS override without allowing a style close."""
     css = str(value or "")[:20000]
@@ -206,7 +228,7 @@ ALLOWED_TAGS = {"p", "h1", "h2", "h3", "br", "strong", "b", "em", "i", "u", "s",
                 "ul", "ol", "li", "a", "img", "blockquote", "hr", "div", "span",
                 "table", "thead", "tbody", "tr", "th", "td"}
 DROP_WITH_CONTENT = {"script", "style", "form", "iframe", "object", "embed"}
-IMG_CLASSES = {"secimg", "small", "medium", "full", "ileft", "iright", "icenter"}
+IMG_CLASSES = {"secimg", "small", "medium", "utill", "full", "ileft", "iright", "icenter"}
 # Text size / colour classes. Sizes work on blocks and inline spans; colours
 # are the same set. Anything not listed here (other than "ac"/"ar", below) is
 # dropped. Inline styles are dropped except strictly validated `color`
@@ -971,6 +993,7 @@ CSS = r'''  :root{
   .canvas img.secimg{display:block;height:auto;margin:12px 0;border:1px solid var(--rule2);border-radius:4px}
   .canvas img.small{width:220px}
   .canvas img.medium{width:420px}
+  .canvas img.utill{width:400px}
   .canvas img.full{width:100%}
   .canvas img{max-width:100%}
   .canvas .card{
@@ -3350,7 +3373,7 @@ REMOTE_IMAGE_SIZES: dict = {
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp": (1064, 1064),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp": (440, 440),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp": (1064, 448),
-    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-iso.webp": (1064, 784),
+    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-top.webp": (672, 1064),
 }
 
 
@@ -4031,6 +4054,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     never edit the sources it is verifying."""
     if favicon_path is None:
         favicon_path = logo_path
+    if uploads_dir.name == "uploads" and uploads_dir.parent.name == "assets":
+        reject_asset_renders(uploads_dir.parent)
     site = load_site(data_path)
     form_html = contact_form_html(load_form_config(data_path.parent))
     cal_cfg = load_calendar_config(data_path.parent)
@@ -4441,7 +4466,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(good in sanitize(f'<img src="{good}" alt="x">'),
                "sanitizer keeps a render URL from the product repos")
         utill = ("https://raw.githubusercontent.com/bearjhartjen/U-till/"
-                 "master/Images/u-till-render-iso.webp")
+                 "master/Images/u-till-render-top.webp")
         expect(utill in sanitize(f'<img src="{utill}" alt="x">'),
                "sanitizer keeps the U-till render URL from its repo")
         for bad in (good.replace("bearjhartjen", "someoneelse"),
@@ -5144,7 +5169,7 @@ process.stdout.write(JSON.stringify(out));
                and "raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/"
                    "lamoka1-dev-brain-render-top.webp" in products_html
                and "raw.githubusercontent.com/bearjhartjen/U-till/master/Images/"
-                   "u-till-render-iso.webp" in products_html,
+                   "u-till-render-top.webp" in products_html,
                "the products page links the renders from their repos")
         expect("raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/"
                "lamoka1-2-render-top-440.webp" in index_html,
@@ -5159,7 +5184,7 @@ process.stdout.write(JSON.stringify(out));
                "no render files are copied into the built site")
         expect('width="1064" height="1064"' in products_html
                and 'width="1064" height="448"' in products_html
-               and 'width="1064" height="784"' in products_html
+               and 'width="672" height="1064"' in products_html
                and 'width="440" height="440"' in index_html,
                "the repo renders carry their intrinsic sizes")
         expect("The U-till unit will be a handheld device featuring an RGB matrix "
@@ -5221,6 +5246,20 @@ process.stdout.write(JSON.stringify(out));
         except SystemExit:
             _both_ok = True
         expect(_both_ok, "a page with both .md and .html stops the build")
+        _guard_assets = tmp / "_render_guard_assets"
+        (_guard_assets / "originals").mkdir(parents=True)
+        (_guard_assets / "originals" / "u-till-render-top.png").write_bytes(b"x")
+        expect([p.name for p in asset_render_files(_guard_assets)]
+               == ["u-till-render-top.png"],
+               "the assets/ guard finds product renders")
+        try:
+            reject_asset_renders(_guard_assets)
+            _guard_ok = False
+        except SystemExit:
+            _guard_ok = True
+        expect(_guard_ok, "the build refuses to run when a render is stored under assets/")
+        expect(not asset_render_files(ROOT / "assets"),
+               "the real assets/ directory has no product renders")
         if not ok:
             raise SystemExit("check FAILED")
         print(f"check passed in {tmp}")
@@ -5245,6 +5284,7 @@ def main(argv=None):
     ap.add_argument("--no-write-back", action="store_true",
                     help="do not clean data/pages/*.html in place (CI and checks)")
     args = ap.parse_args(argv)
+    reject_asset_renders(ROOT / "assets")
     if args.check:
         check(args.data.expanduser().resolve(), args.pages.expanduser().resolve(),
               args.logo.expanduser().resolve(), args.uploads.expanduser().resolve(),
