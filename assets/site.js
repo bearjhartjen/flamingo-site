@@ -5,10 +5,10 @@
   // The visitor's choice follows them across pages. Only the storage calls
   // are guarded (private mode can throw); any real script error reaches the
   // console instead of being swallowed.
-  var THEMES = ["classic", "parchment", "ink", "midnight"];
+  var THEMES = ["classic", "ink", "terminal", "amber", "hotdog"];
   var body = document.body;
   var defaultTheme = body.dataset.defaultTheme || body.dataset.theme || "classic";
-  function isDark(name) { return name === "midnight" || name === "ink"; }
+  function isDark(name) { return name === "ink" || name === "terminal" || name === "amber" || name === "hotdog"; }
 
   function savedTheme() {
     try { return localStorage.getItem("fc-theme"); } catch (err) { return null; }
@@ -18,16 +18,20 @@
   }
 
   var saved = savedTheme();
+  // Old theme ids from before the palette remake keep their meaning.
+  if (saved === "midnight") { saved = "ink"; }
+  if (saved === "parchment") { saved = "classic"; }
   if (THEMES.indexOf(saved) !== -1) {
     body.dataset.theme = saved;
   } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    body.dataset.theme = "midnight";
+    body.dataset.theme = "ink";
   }
 
   var themeButton = document.getElementById("theme-toggle");
   function labelThemeButton() {
     if (themeButton) {
-      themeButton.textContent = isDark(body.dataset.theme) ? "Light mode" : "Dark mode";
+      var label = themeButton.querySelector(".tlabel") || themeButton;
+      label.textContent = isDark(body.dataset.theme) ? "Light mode" : "Dark mode";
     }
   }
   labelThemeButton();
@@ -35,9 +39,9 @@
     themeButton.addEventListener("click", function () {
       var next;
       if (isDark(body.dataset.theme)) {
-        next = isDark(defaultTheme) ? "parchment" : defaultTheme;
+        next = isDark(defaultTheme) ? "classic" : defaultTheme;
       } else {
-        next = "midnight";
+        next = "ink";
       }
       body.dataset.theme = next;
       saveTheme(next);
