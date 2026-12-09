@@ -3470,7 +3470,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         + '      <button type="button" class="footrow themetoggle" id="theme-toggle">'
         + '<span class="tlabel">Dark mode</span><span class="fr-ico" aria-hidden="true">&#9680;</span></button>\n'
         + "    </div>\n"
-        + '    <div class="footbottom"><span>' + html.escape(tagline) + '</span>'
+        + '    <div class="footbottom"><span>' + html.escape(tagline)
+        + ' <span class="footsmile" aria-hidden="true">:)</span></span>'
         + '<a href="#top" aria-label="Back to top">&uarr;</a></div>\n'
         + "  </div>\n</footer>\n")
     return (
