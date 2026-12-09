@@ -298,7 +298,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
   }
   function dark() {
     var theme = document.body.dataset.theme;
-    return theme === "ink" || theme === "midnight";
+    return theme === "ink" || theme === "terminal" || theme === "amber" || theme === "hotdog";
   }
   function palette() {
     var night = dark();
@@ -309,9 +309,9 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
       muted: css("--muted", night ? "#b8ac92" : "#6b6b6b"),
       paper: css("--paper", night ? "#262220" : "#ffffff"),
       rule: css("--rule", night ? "#6b6152" : "#d9d9d9"),
-      gold: night ? "#e3b83b" : "#b8860b",
-      out: night ? "#ff8a80" : "#9c1f16",
-      outFill: night ? "rgba(255,138,128,.72)" : "rgba(156,31,22,.78)"
+      gold: css("--gold", night ? "#e3b83b" : "#b8860b"),
+      out: css("--poll-no", night ? "#ff8a80" : "#9c1f16"),
+      outFill: alpha(css("--poll-no", night ? "#ff8a80" : "#9c1f16"), night ? 0.72 : 0.78)
     };
   }
   function alpha(hex, a) {
@@ -329,11 +329,11 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
       borderColor: p.rule,
       borderWidth: 1,
       padding: 10,
-      cornerRadius: 3,
+      cornerRadius: 0,
       displayColors: true,
-      titleFont: { family: '"Helvetica Neue", Arial, sans-serif', size: 12, weight: "600" },
-      bodyFont: { family: 'Georgia, "Times New Roman", serif', size: 12.5 },
-      footerFont: { family: '"Helvetica Neue", Arial, sans-serif', size: 11 }
+      titleFont: { family: css("--mono", "ui-monospace, monospace"), size: 12, weight: "600" },
+      bodyFont: { family: css("--mono", "ui-monospace, monospace"), size: 12.5 },
+      footerFont: { family: css("--mono", "ui-monospace, monospace"), size: 11 }
     };
   }
   function baseOptions(p) {
@@ -355,7 +355,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: 8,
-            font: { family: '"Helvetica Neue", Arial, sans-serif', size: 10.5 }
+            font: { family: css("--mono", "ui-monospace, monospace"), size: 10.5 }
           }
         },
         y: {
@@ -366,7 +366,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
             color: p.muted,
             maxTicksLimit: 6,
             callback: function (value) { return tickMoney(value); },
-            font: { family: '"Helvetica Neue", Arial, sans-serif', size: 10.5 }
+            font: { family: css("--mono", "ui-monospace, monospace"), size: 10.5 }
           }
         }
       }
@@ -412,7 +412,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
             backgroundColor: inColors,
             borderColor: borderColors,
             borderWidth: borderWidths,
-            borderRadius: 3,
+            borderRadius: 0,
             maxBarThickness: 22
           },
           {
@@ -421,7 +421,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
             backgroundColor: outColors,
             borderColor: borderColors,
             borderWidth: borderWidths,
-            borderRadius: 3,
+            borderRadius: 0,
             maxBarThickness: 22
           }
         ]
@@ -438,7 +438,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
         boxWidth: 8,
         boxHeight: 8,
         padding: 14,
-        font: { family: '"Helvetica Neue", Arial, sans-serif', size: 11 }
+        font: { family: css("--mono", "ui-monospace, monospace"), size: 11 }
       }
     };
     config.options.plugins.tooltip.callbacks = {
@@ -560,7 +560,7 @@ _GISCUS_TEMPLATE = r'''<div class="giscus-wrap" id="giscus-wrap">
   if (!host || !cfg) { return; }
   function frameTheme() {
     var t = document.body.dataset.theme;
-    return (t === "ink" || t === "midnight") ? "dark" : "light";
+    return (t === "ink" || t === "terminal" || t === "amber" || t === "hotdog") ? "dark" : "light";
   }
   var current = frameTheme();
   var loaded = false;

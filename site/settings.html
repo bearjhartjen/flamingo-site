@@ -12,25 +12,26 @@
 <link rel="canonical" href="https://flamingoandcactus.com/settings.html">
 <link rel="icon" type="image/png" href="favicon.png?v=99619da1bb">
 <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png?v=392d9156d4">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <meta property="og:title" content="Settings | Flamingo &amp; Cactus">
 <meta property="og:description" content="Choose the site theme and appearance for this device.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://flamingoandcactus.com/settings.html">
 <meta property="og:image" content="https://flamingoandcactus.com/apple-touch-icon.png?v=392d9156d4">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/settings.html#webpage","url":"https://flamingoandcactus.com/settings.html","name":"Settings | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-07"}]}</script>
-<link rel="stylesheet" href="assets/site.css?v=19d6751591">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/settings.html#webpage","url":"https://flamingoandcactus.com/settings.html","name":"Settings | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-08"}]}</script>
+<link rel="stylesheet" href="assets/site.css?v=17c27464ee">
 </head>
-<body data-theme="classic" data-default-theme="classic" data-star-animation="comic">
-<script>try{var t=localStorage.getItem('fc-theme');if(t==='midnight'||t==='classic'||t==='parchment'||t==='ink')document.body.dataset.theme=t;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.body.dataset.theme='midnight'}catch(_){}</script>
-<div class="page">
+<body data-theme="classic" data-default-theme="classic" data-page="settings">
+<script>try{var t=localStorage.getItem('fc-theme');if(t==='classic'||t==='ink'||t==='terminal'||t==='amber'||t==='hotdog')document.body.dataset.theme=t;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.body.dataset.theme='ink'}catch(_){}</script>
+<div class="page" id="top">
 
   <div class="masthead">
-    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="logo.png?v=0bd706c924" alt="Flamingo and Cactus" width="96" height="96" fetchpriority="high"></a>
+    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="logo.png?v=0bd706c924" alt="Flamingo and Cactus" width="84" height="84" fetchpriority="high"></a>
     <p class="sitetitle">Flamingo &amp; Cactus</p>
     <p class="tagline">Flamingo &amp; Cactus Group</p>
 </div>
-  <nav class="sitenav">
+  <nav class="sitenav" aria-label="Main">
     <a href="index.html">Home</a>
     <a href="financials.html">Financials</a>
     <a href="products.html">Products</a>
@@ -43,43 +44,48 @@
   </nav>
   <div class="hr"></div>
 
-  <div class="canvas">
+  <main class="canvas">
 <h1>Settings</h1><div class="card"><h2>Your control booth</h2><p>Welcome to the control booth. This page will give you flexibility on our site for your preference of site appearance and behavior.</p></div><div class="setpanel" id="site-settings">
   <p class="setpanel-title">Site dynamics</p>
   <p class="setpanel-sub">How the site looks on this device. Your choice is saved in this browser and follows you across every page.</p>
   <div class="setgrid">
 <button type="button" class="settheme" data-theme-choice="classic">
-  <span class="setchip" style="background:#ffffff;border-color:#d9d9d9"><span class="setchip-dot" style="left:7px;top:7px;background:#141414"></span><span class="setchip-dot" style="left:24px;top:15px;background:#0b2a8c"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#c9a227"></span></span>
-  <span class="setname">Classic</span>
-  <span class="setdesc">White paper, ink black</span>
-</button>
-<button type="button" class="settheme" data-theme-choice="parchment">
-  <span class="setchip" style="background:#f7f1e1;border-color:#b8ab88"><span class="setchip-dot" style="left:7px;top:7px;background:#2b2417"></span><span class="setchip-dot" style="left:24px;top:15px;background:#1a3a7c"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#c9a227"></span></span>
-  <span class="setname">Parchment</span>
-  <span class="setdesc">Aged paper, soft brown</span>
+  <span class="setchip" style="background:#f4f2ea;border-color:#c7c3b4"><span class="setchip-dot" style="left:7px;top:7px;background:#14140f"></span><span class="setchip-dot" style="left:24px;top:15px;background:#1d5c43"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#a93545"></span></span>
+  <span class="setname">Classic White</span>
+  <span class="setdesc">Paper white, ink black</span>
 </button>
 <button type="button" class="settheme" data-theme-choice="ink">
-  <span class="setchip" style="background:#262220;border-color:#6b6152"><span class="setchip-dot" style="left:7px;top:7px;background:#f5efe0"></span><span class="setchip-dot" style="left:24px;top:15px;background:#9db8ff"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#c9a227"></span></span>
-  <span class="setname">Ink</span>
-  <span class="setdesc">Charcoal slate, cream text</span>
+  <span class="setchip" style="background:#101110;border-color:#33362c"><span class="setchip-dot" style="left:7px;top:7px;background:#e8e5da"></span><span class="setchip-dot" style="left:24px;top:15px;background:#8ccfa6"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#e58a96"></span></span>
+  <span class="setname">Classic Black</span>
+  <span class="setdesc">Ink black, paper white</span>
 </button>
-<button type="button" class="settheme" data-theme-choice="midnight">
-  <span class="setchip" style="background:#221c2c;border-color:#4d3c6b"><span class="setchip-dot" style="left:7px;top:7px;background:#f0e9f7"></span><span class="setchip-dot" style="left:24px;top:15px;background:#d3b8ff"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#c9a227"></span></span>
-  <span class="setname">Midnight</span>
-  <span class="setdesc">Deep violet night</span>
+<button type="button" class="settheme" data-theme-choice="terminal">
+  <span class="setchip" style="background:#050806;border-color:#1d3a25"><span class="setchip-dot" style="left:7px;top:7px;background:#b9ffcf"></span><span class="setchip-dot" style="left:24px;top:15px;background:#7dffa8"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ff8fa3"></span></span>
+  <span class="setname">Terminal</span>
+  <span class="setdesc">Phosphor green on black</span>
+</button>
+<button type="button" class="settheme" data-theme-choice="amber">
+  <span class="setchip" style="background:#0c0803;border-color:#3a2a12"><span class="setchip-dot" style="left:7px;top:7px;background:#ffd9a0"></span><span class="setchip-dot" style="left:24px;top:15px;background:#ffb454"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ff7a5c"></span></span>
+  <span class="setname">Amber</span>
+  <span class="setdesc">Amber glow on black</span>
+</button>
+<button type="button" class="settheme" data-theme-choice="hotdog">
+  <span class="setchip" style="background:#8f1d17;border-color:#d94a3d"><span class="setchip-dot" style="left:7px;top:7px;background:#ffe14d"></span><span class="setchip-dot" style="left:24px;top:15px;background:#7cf5c7"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#fff3b0"></span></span>
+  <span class="setname">Hotdog Stand</span>
+  <span class="setdesc">Mustard on ketchup, as the ancients intended</span>
 </button>
 <button type="button" class="settheme" data-theme-choice="">
   <span class="setchip setchip-reset">↺</span>
   <span class="setname">Site default</span>
-  <span class="setdesc">Follow your device theme, or the site’s classic look</span>
+  <span class="setdesc">Follow your device theme, or the site’s classic white look</span>
 </button>
   </div>
-  <p class="setsaved" id="set-saved" hidden></p>
-</div><p><br></p><p><br></p>
+  <p class="setsaved" id="set-saved" role="status" hidden></p>
+</div>
 <script>
 (function(){
-var THEMES=["classic","parchment","ink","midnight"];
-var NAMES={classic:"Classic",parchment:"Parchment",ink:"Ink",midnight:"Midnight"};
+var THEMES=["classic","ink","terminal","amber","hotdog"];
+var NAMES={classic:"Classic White",ink:"Classic Black",terminal:"Terminal",amber:"Amber",hotdog:"Hotdog Stand"};
 var DEFAULT="classic";
 var body=document.body;
 var panel=document.querySelector(".setpanel");
@@ -88,17 +94,19 @@ var cards=panel.querySelectorAll(".settheme");
 var note=document.getElementById("set-saved");
 function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
-function effectiveDefault(){return prefersDark()?"midnight":DEFAULT;}
+function effectiveDefault(){return prefersDark()?"ink":DEFAULT;}
 function mark(){
   var cur=saved()||"";
   for(var i=0;i<cards.length;i++){
     var want=cards[i].getAttribute("data-theme-choice")||"";
-    if(want===cur){cards[i].classList.add("set-cur");}
-    else{cards[i].classList.remove("set-cur");}
+    if(want===cur){cards[i].classList.add("set-cur");cards[i].setAttribute("aria-pressed","true");}
+    else{cards[i].classList.remove("set-cur");cards[i].setAttribute("aria-pressed","false");}
   }
 }
 function label(){var tb=document.getElementById("theme-toggle");
-  if(tb)tb.textContent=(body.getAttribute("data-theme")==="midnight"||body.getAttribute("data-theme")==="ink")?"Light mode":"Dark mode";}
+  if(tb){var t=body.getAttribute("data-theme");
+    var el=tb.querySelector(".tlabel")||tb;
+    el.textContent=(t==="ink"||t==="terminal"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
 function say(msg){if(note){note.textContent=msg;note.hidden=false;}}
 function pick(t){
   var was=saved();
@@ -120,12 +128,20 @@ mark();
 })();
 </script>
 
-  </div>
-  <footer>
-    <p class="footlinks"><a href="latest.html">News</a> &middot; <a href="feedback.html">Feedback</a> &middot; <a href="promotional.html">Promotional</a> &middot; <a href="quotes.html">Quotes</a> &middot; <a href="settings.html">Settings</a> &middot; <a href="https://github.com/bearjhartjen/Flamingoncactuslogo" target="_blank" rel="noopener">Logo</a></p>
-    <button type="button" class="themetoggle" id="theme-toggle">Dark mode</button>
-  </footer>
+  </main>
 </div>
-<script src="assets/site.js?v=19d6751591"></script>
+<footer class="sitefoot">
+  <div class="footinner">
+    <nav class="footlinks" aria-label="Footer">
+      <a href="latest.html">News</a><a href="feedback.html">Feedback</a><a href="promotional.html">Promotional</a><a href="quotes.html">Quotes</a>
+    </nav>
+    <div class="footstack">
+      <a class="footrow" href="settings.html"><span>Settings</span><span class="fr-ico" aria-hidden="true">&rarr;</span></a><a class="footrow" href="https://github.com/bearjhartjen/Flamingoncactuslogo" target="_blank" rel="noopener"><span>Logo</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>
+      <button type="button" class="footrow themetoggle" id="theme-toggle"><span class="tlabel">Dark mode</span><span class="fr-ico" aria-hidden="true">&#9680;</span></button>
+    </div>
+    <div class="footbottom"><span>Flamingo &amp; Cactus Group</span><a href="#top" aria-label="Back to top">&uarr;</a></div>
+  </div>
+</footer>
+<script src="assets/site.js?v=17c27464ee"></script>
 </body>
 </html>

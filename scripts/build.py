@@ -48,13 +48,7 @@ DEFAULT_OUT = ROOT / "site"
 # build so the domain survives rebuilds and gh-pages publishes.
 CUSTOM_DOMAIN = "flamingoandcactus.com"
 
-THEMES = ("classic", "parchment", "ink", "midnight")
-# Star burst: the comic look is the only one this site ships. Earlier
-# variants (Golden burst portal, Soft fade, No animation) were removed in
-# October 2026 — the comic ink-and-paper starburst is the house style.
-# site.json may carry the key but the build always renders comic.
-STAR_ANIMATIONS = ("comic",)
-STAR_ANIMATION_DEFAULT = "comic"
+THEMES = ("classic", "ink", "terminal", "amber", "hotdog")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 # What may be copied from assets/uploads/ to the live site. Pictures and
 # PDFs only: anything else (scripts, HTML, a stray key) stays local.
@@ -146,6 +140,7 @@ def sanitize_giscus(doc) -> dict:
 
 
 def logo_data_uri(path: Path) -> str:
+    """Inline the logo for the local editor's live preview."""
     raw = path.read_bytes()
     if raw[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path} is not a PNG file")
@@ -210,10 +205,6 @@ def load_site(path: Path) -> dict:
         "tagline": str(doc.get("tagline", ""))[:300],
         "footer": str(doc.get("footer", ""))[:500],
         "theme": theme if theme in THEMES else "classic",
-        # star_animation is locked to comic. Read site.json's value for
-        # diagnostic logging only -- the builder, the renderer, and the
-        # live HTML all hard-code comic. A hand-edit can no longer reach.
-        "star_animation": STAR_ANIMATION_DEFAULT,
         "description": str(doc.get("description", ""))[:300],
         "custom_css": custom_css,
         "giscus": sanitize_giscus(doc.get("giscus")),
@@ -238,10 +229,10 @@ IMG_CLASSES = {"secimg", "small", "medium", "utill", "full", "ileft", "iright", 
 # single canonical `style="..."` attribute (see _style_attr).
 SIZE_CLASSES = {"t-tiny", "t-small", "t-large", "t-huge", "t-giant"}
 COLOR_CLASSES = {"c-muted", "c-red", "c-blue", "c-green", "c-gold"}
-TEXT_CLASSES = SIZE_CLASSES | COLOR_CLASSES
+TEXT_CLASSES = SIZE_CLASSES | COLOR_CLASSES | {"li-date"}
 # A section heading written as a real h1/h2/h3 keeps the serif look
 # the page used when it was only a big paragraph.
-SECTION_CLASSES = {"sec"}
+SECTION_CLASSES = {"sec", "display"}
 # Block tags that keep the "ac"/"ar" alignment classes as well as size/colour.
 CENTERED_TAGS = ("p", "h1", "h2", "h3", "blockquote", "li")
 
@@ -815,747 +806,629 @@ def sanitize(fragment: str) -> str:
 
 CSS = r'''  :root{
     color-scheme:light dark;
-    --paper:#fbfaf7;
-    --paper2:#f1ece2;
-    --ink:#1f1a17;
-    --ink2:#3f3a36;
-    --muted:#5d564f;
-    --faint:#8a8279;
-    --rule:#d8d0c3;
-    --rule2:#e7dfd2;
-    --link:#1a4f7a;
-    --gold:#b8891f;
-    --bar:#3f3a36;
-    --poll-yes:#2e8b57;
-    --poll-no:#b0463c;
-  }
-  body[data-theme="classic"] .contactform{background:var(--paper)}
-  body[data-theme="parchment"]{
-    --paper:#f7f1e1;
-    --paper2:#efe6d0;
-    --ink:#2b2417;
-    --ink2:#4a4130;
-    --muted:#7a6f57;
-    --faint:#9a8f74;
-    --rule:#c7baa0;
-    --rule2:#ddd2bb;
-    --link:#1a3a7c;
-    --gold:#9a7a1f;
-    --bar:#4a4130;
+    --mono:ui-monospace,"SFMono-Regular","SF Mono","Cascadia Mono","JetBrains Mono","IBM Plex Mono","Noto Sans Mono","Liberation Mono",Menlo,Consolas,monospace;
+    --paper:#ffffff;
+    --paper2:#f0eee6;
+    --ink:#14140f;
+    --ink2:#2e2d26;
+    --muted:#646156;
+    --faint:#666353;
+    --rule:#d2cfc2;
+    --rule2:#e6e3d8;
+    --link:#1d5c43;
+    --gold:#7a5c0e;
+    --accent:#a93545;
+    --plate:#14140f;
+    --plate-ink:#f4f2ea;
+    --poll-yes:#1d5c43;
+    --poll-no:#a93545;
   }
   body[data-theme="ink"]{
-    --paper:#141210;
-    --paper2:#1d1a17;
-    --ink:#f2ece3;
-    --ink2:#ddd4c7;
-    --muted:#b8aea2;
-    --faint:#948b80;
-    --rule:#36312c;
-    --rule2:#2a2622;
-    --link:#8fc0ff;
-    --gold:#d4a83a;
-    --bar:#c8c8c8;
-    --poll-yes:#4fbf82;
-    --poll-no:#e07a6f;
+    --paper:#101110;
+    --paper2:#181a17;
+    --ink:#e8e5da;
+    --ink2:#c9c6ba;
+    --muted:#9c998e;
+    --faint:#918e83;
+    --rule:#33362c;
+    --rule2:#22251e;
+    --link:#8ccfa6;
+    --gold:#c9a44a;
+    --accent:#e58a96;
+    --plate:#080908;
+    --plate-ink:#e8e5da;
+    --poll-yes:#7bc99a;
+    --poll-no:#e58a96;
   }
-  body[data-theme="midnight"]{
-    --paper:#141210;
-    --paper2:#1d1a17;
-    --ink:#f2ece3;
-    --ink2:#ddd4c7;
-    --muted:#b8aea2;
-    --faint:#948b80;
-    --rule:#36312c;
-    --rule2:#2a2622;
-    --link:#8fc0ff;
-    --gold:#d4a83a;
-    --bar:#c8c8c8;
-    --poll-yes:#4fbf82;
-    --poll-no:#e07a6f;
+  body[data-theme="terminal"]{
+    --paper:#050806;
+    --paper2:#0a100b;
+    --ink:#b9ffcf;
+    --ink2:#8ee0a6;
+    --muted:#6fae82;
+    --faint:#5b8f6b;
+    --rule:#1d3a25;
+    --rule2:#142818;
+    --link:#7dffa8;
+    --gold:#d4ff6b;
+    --accent:#ff8fa3;
+    --plate:#020403;
+    --plate-ink:#b9ffcf;
+    --poll-yes:#8dffb0;
+    --poll-no:#ff8fa3;
   }
-  body[data-theme="ink"],body[data-theme="midnight"]{color-scheme:dark}
+  body[data-theme="amber"]{
+    --paper:#0c0803;
+    --paper2:#140e05;
+    --ink:#ffd9a0;
+    --ink2:#f0bd72;
+    --muted:#b58a4d;
+    --faint:#a07a44;
+    --rule:#3a2a12;
+    --rule2:#281c0b;
+    --link:#ffb454;
+    --gold:#ffd166;
+    --accent:#ff7a5c;
+    --plate:#060401;
+    --plate-ink:#ffd9a0;
+    --poll-yes:#ffcf6b;
+    --poll-no:#ff7a5c;
+  }
+  body[data-theme="hotdog"]{
+    --paper:#8f1d17;
+    --paper2:#741511;
+    --ink:#ffe14d;
+    --ink2:#ffd94f;
+    --muted:#ffc9b8;
+    --faint:#ffb59f;
+    --rule:#d94a3d;
+    --rule2:#5e0f0b;
+    --link:#fff3b0;
+    --gold:#fff3b0;
+    --accent:#7cf5c7;
+    --plate:#2a0605;
+    --plate-ink:#ffe14d;
+    --poll-yes:#b6ff7a;
+    --poll-no:#ffb0b0;
+  }
+  body[data-theme="ink"],body[data-theme="terminal"],body[data-theme="amber"],body[data-theme="hotdog"]{color-scheme:dark}
+  body[data-theme="classic"]{color-scheme:light}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html{scroll-behavior:smooth}
   body{
-    background:var(--paper);
+    background-color:var(--paper);
+    background-image:radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
+    background-size:26px 26px;
     color:var(--ink);
-    font:18px/1.7 Georgia,"Times New Roman",Times,serif;
+    font:16px/1.65 var(--mono);
+    font-variant-ligatures:none;
     -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
   }
-  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:2px}
-  .page{max-width:calc(42rem + 2rem);margin:0 auto;padding:26px 1rem 64px}
-  .masthead{text-align:center;padding:6px 0 4px}
-  .masthead img{display:block;margin:0 auto;width:112px;height:112px;object-fit:contain}
+  ::selection{background:var(--accent);color:var(--paper)}
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:0}
+  .page{position:relative;max-width:72rem;margin:0 auto;padding:30px clamp(14px,3vw,40px) 0}
+
+  /* ---------- masthead: logo, name, tagline, all centred ---------- */
+  .masthead{text-align:center;padding:10px 0 20px}
+  .masthead img{display:block;margin:0 auto 18px;width:84px;height:84px;object-fit:contain}
   h1,.masthead .sitetitle{
-    font-size:clamp(1.9rem,5vw,2.8rem);font-weight:400;letter-spacing:.04em;text-transform:uppercase;
-    margin:1rem 0 .25rem;line-height:1.15;text-wrap:balance;
+    font:500 clamp(2rem,6vw,3.8rem)/1.02 var(--mono);
+    letter-spacing:-.01em;text-transform:uppercase;
+    margin:0 0 12px;text-wrap:balance;
   }
-  .tagline{color:var(--muted);font-size:1rem;font-style:italic;margin:0 0 14px}
+  .masthead .sitetitle{font-size:clamp(1.15rem,2.6vw,1.6rem);letter-spacing:.01em}
+  body[data-page="index"] .masthead img{width:120px;height:120px}
+  @media (max-width:700px){body[data-page="index"] .masthead img{width:84px;height:84px}}
+  .tagline{
+    color:var(--muted);font:400 11px/1.5 var(--mono);
+    letter-spacing:.16em;text-transform:uppercase;margin:0;
+  }
+  .masthead a.logolink{display:inline-block;text-decoration:none;transition:opacity .15s ease}
+  .masthead a.logolink:hover{opacity:.72}
+
+  /* ---------- menu: a ruled strip, items separated by slashes ---------- */
   nav.sitenav{
-    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
-    gap:.3rem 1rem;
-    margin:0 0 18px;padding:.85rem 0;
-    border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);
-    font:.78rem/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;
+    margin:0;padding:0;
+    border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);
+    font:500 11px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;
   }
-  nav.sitenav a,nav.sitenav .cur{margin:0;white-space:nowrap;padding:.2rem 0;display:inline-flex;align-items:center}
-  nav.sitenav a{color:var(--muted);text-decoration:none}
-  nav.sitenav a:hover{color:var(--ink);text-decoration:underline}
-  nav.sitenav .cur{color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:1px}
-  .hr{height:0;background:transparent;margin:0;border:0}
-  .hr.thin{height:1px;background:var(--rule)}
-  .canvas{position:relative;color:var(--ink2);font-size:1rem;line-height:1.7;padding:10px 0 0}
+  nav.sitenav a,nav.sitenav .cur{
+    display:inline-flex;align-items:center;white-space:nowrap;
+    margin:0;padding:9px 12px;text-decoration:none;color:var(--muted);
+    transition:background .12s ease,color .12s ease;
+  }
+  nav.sitenav a:hover{background:var(--ink);color:var(--paper)}
+  nav.sitenav .cur{background:var(--ink);color:var(--paper)}
+  nav.sitenav > * + *{border-left:1px solid var(--rule)}
+  @media (min-width:701px){
+    nav.sitenav{position:sticky;top:0;z-index:300;background:var(--paper)}
+  }
+  .hr{height:0;background:transparent;border:0;border-top:1px dashed var(--rule);margin:8px 0 30px}
+  .hr.thin{height:0;border-top:1px dashed var(--rule)}
+
+  /* ---------- page body ---------- */
+  .canvas{position:relative;max-width:60rem;margin:0 auto;color:var(--ink2);font-size:15.5px;line-height:1.7;padding:6px 0 0}
   .canvas:empty{padding:0}
-  .canvas p{margin:0 0 1rem}
+  .canvas p{margin:0 0 1.1em}
   .canvas .ac{text-align:center}
   .canvas .ar{text-align:right}
-  .canvas .t-tiny{font-size:12px}
-  .canvas .t-small{font-size:13px}
-  .canvas .t-large{font-size:19px}
-  .canvas .t-huge{font-size:26px;line-height:1.35}
-  .canvas .t-giant{font-size:34px;line-height:1.3}
+  .canvas p,.canvas li,.canvas blockquote{max-width:68ch}
+  .canvas p.ac,.canvas p.ar{max-width:68ch}
+  .canvas p.ac{margin-left:auto;margin-right:auto}
+  .canvas .t-tiny{font-size:11px;letter-spacing:.06em}
+  .canvas .t-small{font-size:12.5px}
+  .canvas .t-large{font-size:18px}
+  .canvas .t-huge{font-size:24px;line-height:1.35}
+  .canvas .t-giant{font-size:31px;line-height:1.25}
   .canvas .c-muted{color:var(--muted)}
-  .canvas .c-red{color:#b3261e}
-  .canvas .c-blue{color:#0b2a8c}
-  .canvas .c-green{color:#1a7f37}
-  .canvas .c-gold{color:#9a6700}
-  body[data-theme="ink"] .canvas .c-red{color:#ff8a80}
-  body[data-theme="ink"] .canvas .c-blue{color:#9db8ff}
-  body[data-theme="ink"] .canvas .c-green{color:#7ee2a8}
-  body[data-theme="ink"] .canvas .c-gold{color:#d29922}
-  body[data-theme="midnight"] .canvas .c-red{color:#ff9d9d}
-  body[data-theme="midnight"] .canvas .c-blue{color:#b3a6ff}
-  body[data-theme="midnight"] .canvas .c-green{color:#8fe6ae}
-  body[data-theme="midnight"] .canvas .c-gold{color:#e3b83b}
+  .canvas .c-red{color:var(--accent)}
+  .canvas .c-blue{color:var(--link)}
+  .canvas .c-green{color:var(--poll-yes)}
+  .canvas .c-gold{color:var(--gold)}
   .canvas h1{
-    font:400 clamp(1.7rem,4vw,2.2rem)/1.25 Georgia,"Times New Roman",Times,serif;
-    letter-spacing:.01em;text-transform:none;color:var(--ink);margin:0 0 1rem;text-wrap:balance;
+    font:500 clamp(1.8rem,4.6vw,2.9rem)/1.05 var(--mono);
+    letter-spacing:-.005em;text-transform:uppercase;color:var(--ink);margin:0 0 1em;text-wrap:balance;
   }
+  .canvas .display{
+    font:600 clamp(1.5rem,6vw,3.4rem)/1.02 var(--mono);
+    letter-spacing:.02em;text-transform:uppercase;text-align:center;
+    margin:3rem 0 1.2rem;padding-bottom:.35em;border-bottom:1px solid var(--rule);
+  }
+  .canvas .display + p{margin-top:0}
+  .canvas h1.sec u,.canvas h2.sec u,.canvas h3.sec u{text-decoration:none}
   .canvas h1.sec,.canvas h2.sec,.canvas h3.sec{
-    font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;
-    font-size:1.55rem;letter-spacing:0;text-transform:none;color:var(--ink);
-    margin:2.5rem 0 .75rem;line-height:1.25;
+    font:600 clamp(1.1rem,2.6vw,1.6rem)/1.25 var(--mono) !important;
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink);
+    margin:2.8rem 0 1rem;padding-bottom:.45em;border-bottom:1px solid var(--rule);
   }
-  .canvas h1.sec::after,.canvas h2.sec::after,.canvas h3.sec::after{
-    content:"";display:block;width:2.5rem;height:3px;margin-top:.55rem;background:var(--bar);border-radius:2px;
+  .canvas .li-date{display:inline-block;min-width:11ch;color:var(--muted);font-weight:600}
+  /* The home page opens like a cover: the welcome card becomes a hero. */
+  body[data-page="index"] .canvas .card:first-child{
+    background:transparent;border:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);
+    padding:24px 0 20px;margin-bottom:22px;
   }
+  body[data-page="index"] .canvas .card:first-child::before,
+  body[data-page="index"] .canvas .card:first-child::after{content:none}
+  body[data-page="index"] .canvas .card:first-child h2{
+    font-size:clamp(1.7rem,5.2vw,3.2rem);line-height:1.02;letter-spacing:-.015em;
+    text-transform:none;color:var(--ink);margin:0 0 .35em;
+  }
+  body[data-page="index"] .canvas .card:first-child p{font-size:15px;max-width:60ch;margin:0}
+  body[data-page="index"] .canvas img.small{width:min(100%,360px)}
+  /* The home cover: welcome text and the main render share one row. */
+  body[data-page="index"] .canvas{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);column-gap:clamp(20px,4vw,40px);align-items:center}
+  body[data-page="index"] .canvas > *{grid-column:1/-1}
+  body[data-page="index"] .canvas > .card:first-child{grid-column:1;margin-bottom:0}
+  body[data-page="index"] .canvas > p.ac:nth-of-type(1){grid-column:2;margin:0}
+  body[data-page="index"] .canvas > p.ac:nth-of-type(2){grid-column:2;grid-row:2;margin:0;text-align:left}
+  @media (max-width:900px){
+    body[data-page="index"] .canvas{display:block}
+    body[data-page="index"] .canvas > .card:first-child{margin-bottom:22px}
+  }
+  /* News reads as a dated log, not a wall of text. */
+  body[data-page="latest"] .canvas ul{border-left:1px solid var(--rule);padding-left:1.5em;margin-top:1.6em}
+  body[data-page="latest"] .canvas ul li{margin:0 0 1.15em;position:relative}
+  body[data-page="latest"] .canvas ul li::before{content:"";left:-1.72em;top:.55em;width:8px;height:8px;background:var(--ink);border:0}
+  body[data-page="latest"] .canvas .li-date{display:block;min-width:0;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  body[data-page="latest"] .canvas h1::after{content:"_";margin-left:.08em;animation:monoblink 1.15s steps(1) infinite}
+  @keyframes monoblink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .canvas h1.sec::after,.canvas h2.sec::after,.canvas h3.sec::after{content:none}
   .canvas h2{
-    font:600 .78rem/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--muted);margin:2rem 0 .75rem;
+    font:600 14px/1.5 var(--mono);letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink);margin:2.2rem 0 .8rem;
   }
-  .canvas h3{font-size:1rem;color:var(--ink2);margin:1.25rem 0 .5rem}
-  .canvas ul,.canvas ol{margin:0 0 1rem;padding-left:1.5rem}
-  .canvas li{margin:0 0 .25rem}
+  .canvas h3{font:600 13.5px/1.45 var(--mono);letter-spacing:.02em;color:var(--ink2);margin:1.5rem 0 .5rem}
+  .canvas ul,.canvas ol{margin:0 0 1.2em;padding-left:1.6em}
+  .canvas li{margin:0 0 .3em}
+  .canvas ul{list-style:none;padding-left:1.4em}
+  .canvas ul li{position:relative}
+  .canvas ul li::before{content:"–";position:absolute;left:-1.4em;color:var(--faint)}
   .canvas blockquote{
-    margin:0 0 1rem;padding-left:.85rem;color:var(--muted);
-    border-left:3px solid var(--rule);
+    margin:0 0 1.2em;padding:.2em 0 .2em 1em;color:var(--muted);
+    border-left:2px solid var(--ink);
   }
-  .canvas a{color:var(--link);text-underline-offset:.15em}
-  .canvas a:visited{color:#6a3f73}
-  body[data-theme="ink"] .canvas a:visited,body[data-theme="midnight"] .canvas a:visited{color:#d4a8e0}
-  .canvas a:hover{color:var(--gold)}
+  .canvas a{color:var(--link);text-underline-offset:.18em;text-decoration-thickness:1px}
+  .canvas a:visited{color:var(--link)}
+  .canvas a:hover{color:var(--accent)}
   .canvas a.btn{
-    display:inline-block;margin:4px 0;padding:8px 18px;
-    border:1px solid var(--ink);border-radius:3px;
-    color:var(--ink);text-decoration:none;
-    font:13px "Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;background:transparent;
+    display:inline-block;margin:4px 6px 4px 0;padding:9px 16px;
+    border:1px solid var(--ink);border-radius:0;
+    color:var(--ink);text-decoration:none;background:transparent;
+    font:600 11px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    transition:background .12s ease,color .12s ease;
   }
   .canvas a.btn:visited{color:var(--ink)}
-  .canvas a.btn:hover{background:var(--paper2)}
-  /* ---------- PCBWay order button (Products): sunset block. Selector keys
-     on the share-project href so no inline gradient is needed (the
-     sanitizer only keeps solid background-color). Flows centered inside
-     p.ac on desktop and phone; no absolute positioning. ---------- */
+  .canvas a.btn:hover{background:var(--ink);color:var(--paper)}
+  /* PCBWay order button: one solid accent block, still the loudest link. */
   .canvas a.btn[href*="pcbway.com/project/shareproject/"]{
-    border:none;border-radius:99px;background:linear-gradient(135deg,#ff5e78,#ff9a3c 60%,#c9a227);
-    color:#1a0005;padding:14px 36px;
-    font:800 14px "Helvetica Neue",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;
-    box-shadow:0 8px 24px rgba(255,94,120,.35);
-    transition:transform .15s ease,box-shadow .15s ease;
+    border:1px solid var(--accent);border-radius:0;background:var(--accent);color:var(--paper);
+    padding:13px 26px;font:600 12px/1.3 var(--mono);letter-spacing:.16em;
+    box-shadow:none;transition:background .12s ease,color .12s ease;
   }
-  .canvas a.btn[href*="pcbway.com/project/shareproject/"]:visited{color:#1a0005}
-  .canvas a.btn[href*="pcbway.com/project/shareproject/"]:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 12px 32px rgba(255,94,120,.45)}
-  /* the big draggable button box: a huge rounded clickable block.
-     Colors, size and (when dragged) position come from a validated inline
-     style; without one it flows centered like a normal block. */
+  .canvas a.btn[href*="pcbway.com/project/shareproject/"]:visited{color:var(--paper)}
+  .canvas a.btn[href*="pcbway.com/project/shareproject/"]:hover{background:transparent;color:var(--accent);transform:none;box-shadow:none}
+  /* the big draggable button box */
   .canvas a.bigbtn{
     display:flex;align-items:center;justify-content:center;
-    width:fit-content;max-width:100%;min-width:280px;min-height:84px;
-    margin:28px auto;padding:26px 60px;
-    border-radius:18px;background:#1c4fd8;color:#fff;
+    width:fit-content;max-width:100%;min-width:260px;min-height:72px;
+    margin:24px auto;padding:20px 40px;
+    border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--paper);
     text-align:center;text-decoration:none;
-    font:700 26px "Helvetica Neue",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;
-    box-shadow:0 10px 24px rgba(0,0,0,.18);
-    transition:transform .15s ease;
+    font:600 16px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    box-shadow:none;transition:background .12s ease,color .12s ease;
   }
-  .canvas a.bigbtn:visited{color:#fff}
-  .canvas a.bigbtn:hover{transform:scale(1.03)}
-  .canvas img.secimg{display:block;height:auto;margin:12px 0;border:1px solid var(--rule2);border-radius:4px}
+  .canvas a.bigbtn:visited{color:var(--paper)}
+  .canvas a.bigbtn:hover{background:transparent;color:var(--ink);transform:none}
+  .canvas img.secimg{display:block;height:auto;margin:14px 0;border:1px solid var(--rule2);border-radius:0;background:var(--paper2);padding:6px}
   .canvas img.small{width:220px}
   .canvas img.medium{width:420px}
-  .canvas img.utill{width:400px}
+  .canvas img.utill{width:380px}
   .canvas img.full{width:100%}
   .canvas img{max-width:100%}
   .canvas .card{
-    border:1px solid var(--rule);border-radius:8px;background:var(--paper2);
-    padding:1.25rem 1.25rem 1.1rem;margin:0 0 1rem;
+    position:relative;border:1px solid var(--rule);border-radius:0;background:var(--paper2);
+    padding:18px 20px 16px;margin:0 0 18px;
   }
+  .canvas .card::before,.canvas .card::after{content:"";position:absolute;width:7px;height:7px;pointer-events:none}
+  .canvas .card::before{top:-1px;left:-1px;border-top:2px solid var(--ink);border-left:2px solid var(--ink)}
+  .canvas .card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--ink);border-right:2px solid var(--ink)}
   .canvas p.ev-hit,.canvas li.ev-hit{outline:2px solid var(--ink);outline-offset:3px}
-  body[data-theme="ink"] .canvas .card{background:#1d1a17;border-color:#36312c}
-  body[data-theme="midnight"] .canvas .card{background:#1d1a17;border-color:#36312c}
   .canvas .card h2:first-child{margin-top:0}
+  .canvas .card h2{color:var(--ink);font-size:15px;letter-spacing:.08em}
   .canvas .card p:last-child{margin-bottom:0}
-  .canvas .gallery{display:flex;gap:10px;margin:0 0 12px}
+  .canvas .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));align-items:start;gap:10px;margin:0 0 14px}
+  .canvas .gallery img{width:100%;min-width:0;height:auto;object-fit:contain;margin:0;border:1px solid var(--rule2);background:var(--paper2);padding:4px}
 
-  /* ---------- Live GitHub repository strip (Products + Home) ----------
-     A quiet line of metadata under a product, not a dashboard. The gold
-     left rule is the only decoration: it marks the strip as part of the
-     open-source story without competing with the board render. */
+  /* ---------- live GitHub repository strip ---------- */
   .canvas .gh-repo{
-    display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2.4fr) auto;
+    display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.4fr) auto;
     align-items:center;gap:10px 18px;
-    margin:16px 0 26px;padding:11px 14px;
-    border:1px solid var(--rule);border-left:3px solid var(--gold);
-    border-radius:6px;background:var(--paper2);
-    color:var(--ink2);font-family:"Helvetica Neue",Arial,sans-serif;
+    margin:16px 0 26px;padding:12px 14px;
+    border:1px solid var(--rule);border-left:3px solid var(--ink);
+    border-radius:0;background:var(--paper2);
+    color:var(--ink2);font-family:var(--mono);
   }
   .canvas .gh-id{display:flex;align-items:center;gap:10px;min-width:0}
   .canvas .gh-mark{flex:0 0 auto;color:var(--ink)}
   .canvas .gh-idtext{min-width:0}
-  .canvas .gh-kicker{
-    display:block;font:600 9.5px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
-  }
-  .canvas .gh-name{
-    display:block;font:600 13.5px "Helvetica Neue",Arial,sans-serif;
-    color:var(--ink);text-decoration:none;overflow-wrap:anywhere;
-  }
+  .canvas .gh-kicker{display:block;font:600 9px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .canvas .gh-name{display:block;font:600 12.5px var(--mono);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
   .canvas .gh-name:hover{text-decoration:underline}
   .canvas .gh-live{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;min-width:0}
-  .canvas .gh-stat{
-    display:inline-flex;align-items:baseline;gap:5px;min-width:0;
-    font:12px "Helvetica Neue",Arial,sans-serif;color:var(--muted);text-decoration:none;
-  }
+  .canvas .gh-stat{display:inline-flex;align-items:baseline;gap:5px;min-width:0;font:11px var(--mono);color:var(--muted);text-decoration:none}
   .canvas a.gh-stat:hover{color:var(--ink)}
-  .canvas .gh-stat b{
-    font:600 13px "Helvetica Neue",Arial,sans-serif;color:var(--ink2);
-    font-variant-numeric:tabular-nums;
-  }
-  .canvas .gh-stat .gh-k{
-    display:block;font:600 9px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);
-  }
+  .canvas .gh-stat b{font:600 12.5px var(--mono);color:var(--ink2);font-variant-numeric:tabular-nums}
+  .canvas .gh-stat .gh-k{display:block;font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
   .canvas .gh-stat-wide{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 110px;min-width:100px;max-width:none}
-  .canvas .gh-commit,.canvas .gh-release{
-    display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    font-weight:600;color:var(--ink2);
-  }
+  .canvas .gh-commit,.canvas .gh-release{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink2)}
   .canvas .gh-release{white-space:normal;overflow-wrap:anywhere}
-  .canvas .gh-when{font:10.5px "Helvetica Neue",Arial,sans-serif;color:var(--faint)}
-  .canvas .gh-link{
-    white-space:nowrap;font:600 10.5px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:.7px;text-transform:uppercase;text-decoration:none;
-    color:var(--ink);border-bottom:1px solid var(--gold);padding-bottom:2px;
-  }
-  .canvas .gh-link:hover{color:var(--link);border-color:var(--link)}
+  .canvas .gh-when{font:10px var(--mono);color:var(--faint)}
+  .canvas .gh-link{white-space:nowrap;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
+  .canvas .gh-link:hover{color:var(--accent);border-color:var(--accent)}
+  .canvas .gh-actions .gh-talk{color:var(--ink);border-color:var(--ink)}
+  .canvas .gh-actions .gh-talk:hover{color:var(--accent);border-color:var(--accent)}
   .canvas .gh-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-  .canvas .gh-actions .gh-talk{color:var(--ink);border-color:var(--gold)}
-  .canvas .gh-actions .gh-talk:hover{color:var(--link);border-color:var(--link)}
-  .canvas .gh-repo[data-state="loading"] .gh-commit,
-  .canvas .gh-repo[data-state="loading"] .gh-release{color:var(--faint);font-weight:400}
-  .canvas .gh-repo[data-state="error"] .gh-commit,
-  .canvas .gh-repo[data-state="error"] .gh-release{color:var(--muted);font-weight:400}
+  .canvas .gh-repo[data-state="loading"] .gh-commit,.canvas .gh-repo[data-state="loading"] .gh-release{color:var(--faint);font-weight:400}
+  .canvas .gh-repo[data-state="error"] .gh-commit,.canvas .gh-repo[data-state="error"] .gh-release{color:var(--muted);font-weight:400}
+
+  /* ---------- financial dashboard ---------- */
+  .canvas .fin{margin:30px 0 0}
+  .canvas .fin-head p{margin:0 0 14px;color:var(--muted);font-size:13px}
+  .canvas .fin-controls{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+    margin:0 0 14px;padding:10px 12px;
+    border:1px solid var(--rule);border-radius:0;background:var(--paper2);
+  }
+  .canvas .fin-controls label{font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .canvas .fin-controls select{max-width:100%;padding:6px 10px;border:1px solid var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:16px var(--mono)}
+  .canvas .fin-range{margin-left:auto;font:10px var(--mono);letter-spacing:.04em;color:var(--faint)}
+  .canvas .fin-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px}
+  .canvas .fin-tile{min-width:0;padding:10px 12px;border:1px solid var(--rule);border-radius:0;background:var(--paper)}
+  .canvas .fin-tile .k{display:block;font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .canvas .fin-tile .v{display:block;margin-top:2px;font:600 18px/1.2 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .canvas .fin-tile .v.up{color:var(--poll-yes)}
+  .canvas .fin-tile .v.down{color:var(--poll-no)}
+  .canvas .fin-chartcard{margin:0 0 14px;padding:13px 15px 9px;border:1px solid var(--rule);border-radius:0;background:var(--paper2)}
+  .canvas .fin-charthead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px;margin:0 0 8px}
+  .canvas .fin-charthead h3{margin:0;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+  .canvas .fin-charthead span{font:10px var(--mono);color:var(--faint)}
+  .canvas .fin-canvas{position:relative;height:260px}
+  .canvas .fin-note{font:12.5px/1.55 var(--mono);color:var(--muted)}
+  .canvas .fin-cta{margin:18px 0 4px}
+
+  /* ---------- Giscus-ting forum ---------- */
+  .canvas .giscus-wrap{margin:18px 0 0;padding:8px;border:1px solid var(--rule);border-radius:0;background:var(--paper2);min-height:180px}
+  .canvas .giscus-wrap.is-fallback{min-height:0}
+  .canvas .giscus-wrap.is-fallback .giscus{display:none}
+  .canvas .giscus{min-height:160px}
+  .canvas .giscus-loading{margin:0;padding:58px 12px;text-align:center;font:12px var(--mono);color:var(--muted)}
+  .canvas .giscus-wrap.is-ready .giscus-loading,.canvas .giscus-wrap.is-fallback .giscus-loading{display:none}
+  .canvas .giscus-wrap.is-ready .giscus[hidden]{display:block}
+  .canvas .giscus-frame{width:100%;border:0}
+  .canvas .giscus-fallback{margin:0;padding:14px;text-align:center;font:12px/1.55 var(--mono);color:var(--muted)}
+  .canvas .giscus-fallback[hidden]{display:none}
+  .canvas .giscus-note{font-size:12px;color:var(--muted)}
+
+  /* ---------- header badges: mono stamps, home page only ---------- */
+  .star-badge{
+    position:absolute;top:20px;left:clamp(14px,3vw,40px);z-index:200;
+    display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    padding:9px 12px;border:1px solid var(--ink);background:var(--paper);
+    color:var(--ink);text-decoration:none;text-align:left;
+    box-shadow:3px 3px 0 var(--ink);
+    font:600 9.5px/1.35 var(--mono);letter-spacing:.1em;text-transform:uppercase;
+    transition:background .12s ease,color .12s ease,transform .12s ease;
+  }
+  .star-badge::before,.star-badge::after{content:none}
+  .star-badge:hover{background:var(--ink);color:var(--paper);transform:translate(-1px,-1px)}
+  .star-badge .star-title{display:block;max-width:none}
+  .star-badge .star-sub{display:block;margin-top:3px;font-size:9px;letter-spacing:.16em;opacity:.65}
+  .gem-badge{
+    position:absolute;top:20px;right:clamp(14px,3vw,40px);z-index:200;
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:9px 12px;background:var(--paper);color:var(--ink);text-decoration:none;text-align:center;
+    border:1px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);
+    transform:none;
+    font:600 9.5px/1.35 var(--mono);letter-spacing:.1em;text-transform:uppercase;
+    transition:background .12s ease,color .12s ease,transform .12s ease;
+  }
+  .gem-badge:hover{background:var(--ink);color:var(--paper);transform:translate(-1px,-1px)}
+  .gem-badge .gem-title{display:block;max-width:none}
+  .star-badge.warp,.gem-badge.warp{animation:badgepop .6s cubic-bezier(.3,1.3,.4,1) forwards;z-index:1001;will-change:transform}
+  @keyframes badgepop{0%{transform:scale(1);opacity:1}35%{transform:scale(1.15);opacity:1}100%{transform:scale(1.03);opacity:.2}}
+  .star-badge.warp .star-sub{opacity:0}
+  body.warping{overflow:hidden}
+  .page{transition:opacity .3s ease,transform .3s ease}
+  body.warping .page{opacity:0;transform:scale(.99)}
+  #fx{position:fixed;inset:0;z-index:1000;pointer-events:none;overflow:hidden}
+  #fx .comicflash{position:absolute;inset:0;background:var(--ink);opacity:0;animation:comicko .45s ease-out}
+  @keyframes comicko{0%{opacity:0}18%{opacity:.9}38%{opacity:.12}55%{opacity:.55}100%{opacity:0}}
+  #fx canvas{position:absolute;inset:0;width:100%;height:100%}
+  body.arrive .page{animation:arrivefade .55s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes arrivefade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #arriveflash{position:fixed;inset:0;z-index:1000;pointer-events:none;background:var(--ink);opacity:0;animation:flashfadeink .5s ease-out}
+  @keyframes flashfadeink{0%{opacity:0}28%{opacity:.8}100%{opacity:0}}
+
+  /* ---------- tables, floats ---------- */
+  .canvas [id]{scroll-margin-top:5rem}
+  .canvas::after{content:"";display:table;clear:both}
+  .canvas table{border-collapse:collapse;margin:0 0 14px;max-width:100%;font-size:13.5px}
+  .canvas th,.canvas td{border:1px solid var(--rule);padding:7px 10px;text-align:left}
+  .canvas th{background:var(--paper2);font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+  .canvas td{font-variant-numeric:tabular-nums}
+  .canvas img.ileft{float:left;margin:4px 14px 8px 0}
+  .canvas img.iright{float:right;margin:4px 0 8px 14px}
+  .canvas img.icenter{display:block;margin-left:auto;margin-right:auto}
+  .page hr{border:0;border-top:1px dashed var(--rule);margin:34px 0 24px}
+  img{max-width:100%;height:auto}
+
+  /* ---------- contact form ---------- */
+  .contactform{max-width:620px;margin:26px auto 0;padding:20px 22px;border:1px solid var(--rule);border-radius:0;background:var(--paper2)}
+  .contactform label{display:block;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin:16px 0 5px}
+  .contactform label:first-of-type{margin-top:0}
+  .contactform .sub{display:block;font:11px var(--mono);letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+  .contactform input[type=text],.contactform input[type=email],.contactform input[type=tel],.contactform textarea{display:block;width:100%;box-sizing:border-box;font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:9px 10px;margin:0}
+  .contactform input[type=file]:not(.filepick){display:block;width:100%;box-sizing:border-box;font:14px var(--mono);color:var(--ink);background:var(--paper);border:1px dashed var(--rule);border-radius:0;padding:14px 12px;margin:0;cursor:pointer}
+  .contactform input.filepick{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  .contactform .dropzone{display:block;width:100%;margin:0;border:1px dashed var(--rule);border-radius:0;background:var(--paper);padding:16px 14px;text-align:center;font:12px var(--mono);letter-spacing:.04em;text-transform:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
+  .contactform .dropzone:hover{color:var(--ink2)}
+  .contactform .dropzone:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+  .contactform .dropzone.over{border-color:var(--accent);color:var(--ink);background:var(--paper2)}
+  .contactform .filelist{list-style:none;margin:8px 0 0;padding:0;font-size:12px;color:var(--ink2)}
+  .contactform .filelist li{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0;padding:5px 0;border-bottom:1px solid var(--rule2)}
+  .contactform .filelist li span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .contactform .filelist button{margin:0;min-height:44px;min-width:72px;padding:8px 10px;background:none;border:1px solid var(--rule);border-radius:0;color:var(--muted);cursor:pointer;font:11px var(--mono);letter-spacing:0;text-transform:none;flex:0 0 auto}
+  .contactform .filelist button:hover{color:var(--accent);border-color:var(--accent)}
+  .contactform .filehint{font:11px var(--mono);color:var(--muted);margin:6px 0 0}
+  .contactform .filehint.over{color:var(--accent)}
+  .contactform textarea{min-height:120px;resize:vertical}
+  .contactform input:focus,.contactform textarea:focus{outline:2px solid var(--link);outline-offset:-1px;border-color:var(--link)}
+  .contactform button{margin-top:16px;padding:10px 24px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:0;cursor:pointer}
+  .contactform button:hover{background:transparent;color:var(--ink)}
+  .contactform button:active{transform:translateY(1px)}
+  .contactform button:disabled{opacity:.55;cursor:progress}
+  .contactform input[type=text],.contactform textarea{transition:border-color .15s}
+  .contactform input[type=text]:hover,.contactform textarea:hover{border-color:var(--faint)}
+  .cf-disclaimer{max-width:620px;box-sizing:border-box;margin:22px auto 0;padding:14px 18px;border:1px solid var(--rule);border-left:3px solid var(--ink);border-radius:0;background:var(--paper2);color:var(--ink2);font:12px/1.6 var(--mono)}
+  .cf-disclaimer-h{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
+  .cf-disclaimer-p{margin:0 0 6px}
+  .cf-disclaimer-p:last-child{margin-bottom:0}
+  .cf-svc{display:inline-block;font:600 11px var(--mono);letter-spacing:.03em;background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:2px 7px;margin:0 4px 4px 0}
+  .cf-svc-or{font:11px var(--mono);color:var(--muted);margin:0 4px 4px 0}
+  .cf-svc-sep+.cf-svc{margin-left:0}
+  .contactform[hidden],.cf-done[hidden],.cf-error[hidden]{display:none}
+  .cf-done,.cf-error{max-width:620px;box-sizing:border-box;margin:26px auto 0;padding:22px;border-radius:0;text-align:left}
+  .cf-done{border:1px solid var(--poll-yes);background:var(--paper2)}
+  .cf-error{border:1px solid var(--poll-no);background:var(--paper2)}
+  .cf-done-head{font:600 20px var(--mono);color:var(--poll-yes);margin:0 0 8px}
+  .cf-done-sub{font:13px/1.6 var(--mono);color:var(--ink2);margin:0}
+  .cf-done-stamp{font:11px var(--mono);color:var(--muted);margin:8px 0 0}
+  .cf-again{margin-top:16px;padding:10px 24px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:0;cursor:pointer}
+  .cf-again:hover{background:transparent;color:var(--ink)}
+  .cf-error-head{font:600 16px var(--mono);color:var(--poll-no);margin:0 0 8px}
+  .cf-error-body{font:13px/1.6 var(--mono);color:var(--ink2);margin:0 0 6px}
+  .cf-error-body a{color:var(--link)}
+  .cf-status{display:block;padding:10px 12px;border:1px solid var(--rule);border-radius:0;background:var(--paper);font:12px/1.5 var(--mono);color:var(--ink2);margin:10px 0 0}
+  .cf-status[hidden]{display:none}
+  .cf-status a{color:var(--link)}
+  .cf-status.is-err{border-color:var(--poll-no);color:var(--poll-no)}
+  .cf-status.is-busy{position:relative;overflow:hidden;padding-bottom:15px}
+  .cf-status.is-busy::after{content:"";position:absolute;left:-40%;bottom:0;height:2px;width:40%;background:var(--link);animation:cfbar 1.2s ease-in-out infinite}
+  @keyframes cfbar{0%{left:-40%}100%{left:100%}}
+  .contactform.is-sending .dropzone,.contactform.is-sending .filelist button{pointer-events:none;opacity:.55}
+
+  /* ---------- events calendar ---------- */
+  .canvas .evsrc{display:block;border-left:2px solid var(--rule);padding-left:1em;color:var(--muted)}
+  body.ev-ready .canvas .evsrc{display:none}
+  .evcal{max-width:760px;margin:22px auto 12px;border:1px solid var(--rule);border-radius:0;background:var(--paper);padding:20px 20px 14px;display:none}
+  .evcal-nav-tabs{display:flex;gap:0;justify-content:center;margin-bottom:18px;border-bottom:1px solid var(--rule);padding-bottom:0}
+  .evcal-nav-tabs button{padding:8px 16px;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid transparent;border-bottom:0;border-radius:0;cursor:pointer;transition:background .12s,color .12s}
+  .evcal-nav-tabs button:hover{color:var(--ink)}
+  .evcal-nav-tabs button.active{color:var(--ink);background:var(--paper2);border-color:var(--rule)}
+  .ev-cards-list{display:flex;flex-direction:column;gap:12px;margin:12px 0}
+  .ev-card{display:flex;gap:16px;align-items:flex-start;padding:14px 16px;background:var(--paper);border:1px solid var(--rule2);border-radius:0;text-align:left}
+  .ev-card:hover{border-color:var(--ink)}
+  .ev-date-badge{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--ink);color:var(--paper);border-radius:0;padding:8px 4px;text-align:center}
+  .ev-date-badge .ev-badge-month{font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--paper);opacity:.7}
+  .ev-date-badge .ev-badge-day{font:600 22px var(--mono);line-height:1.1;margin:2px 0;color:var(--paper)}
+  .ev-date-badge .ev-badge-wd{font:600 9.5px var(--mono);opacity:.85;letter-spacing:.1em;text-transform:uppercase;color:var(--paper)}
+  .ev-card-content{flex:1;min-width:0}
+  .ev-card-title{margin:0 0 6px;font:600 14px var(--mono);color:var(--ink);line-height:1.35;text-transform:uppercase;letter-spacing:.03em}
+  .ev-card-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .ev-card-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:var(--paper2);border:1px solid var(--rule2);border-radius:0;font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+  .ev-card-desc{margin:0 0 10px;font:12.5px/1.55 var(--mono);color:var(--ink2)}
+  .ev-card-actions{margin-top:6px}
+  .canvas a.ev-card-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;margin-top:10px;background:var(--ink);color:var(--paper)!important;border:1px solid var(--ink);border-radius:0;text-decoration:none;font:600 10px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .canvas a.ev-card-btn:hover{background:transparent;color:var(--ink)!important;text-decoration:none}
+  .canvas a.ev-card-btn:visited{color:var(--paper)!important}
+  .ev-empty-card{text-align:center;padding:28px 18px;border:1px dashed var(--rule);border-radius:0;background:transparent;margin:16px 0}
+  .ev-empty-card h2{font:600 13px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin:0 0 6px}
+  .ev-empty-card p{font:12px var(--mono);color:var(--muted);margin:0}
+  .ev-past-drawer{margin:24px 0 8px;border-top:1px solid var(--rule);padding-top:14px;text-align:left}
+  .ev-past-drawer summary{cursor:pointer;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .evcal .evcal-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center}
+  .evcal .evcal-bar button{min-height:38px;min-width:38px;padding:6px 10px;font:600 14px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;cursor:pointer}
+  .evcal .evcal-bar select{min-height:38px;padding:6px 8px;font:600 16px var(--mono);letter-spacing:.04em;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0}
+  .evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0}
+  .evcal .evcal-bar button:hover{background:var(--ink);color:var(--paper)}
+  .evcal .evcal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:12px 0 2px;font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);text-align:center}
+  .evcal .evcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .evcal .ev-day{position:relative;min-height:52px;padding:4px 4px 2px;font:12px var(--mono);color:var(--ink2);background:var(--paper);border:1px solid var(--rule2);border-radius:0;cursor:default;text-align:left}
+  .evcal .ev-day.empty{background:transparent;border-color:transparent}
+  .evcal .ev-day.today{box-shadow:inset 0 0 0 2px var(--ink)}
+  .evcal .ev-day.ev-set{border-color:var(--ink)}
+  .evcal .ev-day.ev-set:hover{transform:scale(1.04);z-index:2}
+  .evcal .ev-day .ev-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:var(--ev-mark-size,17px);line-height:1;color:var(--ev-mark,var(--poll-yes));background:none;border-radius:0}
+  .evcal .ev-day.ev-open{box-shadow:inset 0 0 0 2px var(--ink)}
+  .evcal .evcal-detail,.evcal .ev-detail{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--rule);border-radius:0;background:var(--paper);text-align:left}
+  .evcal .ev-detail .ev-detail-head{margin:0 0 6px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .evcal .ev-detail .ev-detail-item{margin:0 0 6px;font:12px var(--mono);color:var(--ink2)}
+  .evcal .ev-detail .ev-detail-item:last-child{margin-bottom:0}
+  .evcal .ev-detail .ev-detail-time{font:600 11px var(--mono);color:var(--poll-yes);margin-right:6px}
+  .evcal .ev-day .ev-tag{display:none}
+  .evcal .evcal-legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:8px 0 4px;font:11px var(--mono);color:var(--muted)}
+  .evcal .evcal-legend .ev-mi{padding:2px 8px;border-radius:0;background:var(--paper);border:1px solid var(--rule2);font-style:normal;font-size:10.5px;color:var(--ink2);text-align:left;display:inline-block}
+  .evcal .evcal-legend b{font-weight:600}
+  .evcal .evcal-empty{margin:8px 0 4px;font:12px var(--mono);color:var(--muted);text-align:center}
+  .evcal-empty[hidden],.evcal .evcal-bar button[hidden]{display:none}
+
+  /* ---------- The Flank button (Financials) ---------- */
+  .canvas a.btn[href^="flank/"]{
+    position:relative;padding:10px 40px;border-width:1px;font-weight:600;
+    letter-spacing:.16em;
+    box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink);
+    transition:background .12s ease,color .12s ease;
+  }
+  .canvas a.btn[href^="flank/"]::before,.canvas a.btn[href^="flank/"]::after{
+    content:"";position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;
+    border:1px solid currentColor;pointer-events:none;
+  }
+  .canvas a.btn[href^="flank/"]::before{left:10px;border-right:0;border-bottom:0}
+  .canvas a.btn[href^="flank/"]::after{right:10px;border-left:0;border-top:0}
+  .canvas a.btn[href^="flank/"]:hover{transform:none;background:var(--ink);color:var(--paper)}
+
+  /* ---------- settings panel ---------- */
+  .setpanel{border:1px solid var(--rule);border-radius:0;background:var(--paper2);padding:18px 20px;margin:18px 0 16px}
+  .setpanel-title{margin:0 0 2px;font:600 14px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+  .setpanel-sub{margin:0 0 14px;font:11.5px var(--mono);color:var(--muted)}
+  .setgrid{display:flex;flex-wrap:wrap;gap:10px}
+  .settheme{display:flex;flex-direction:column;align-items:center;gap:7px;width:118px;padding:12px 8px 10px;border:1px solid var(--rule);border-radius:0;background:var(--paper);cursor:pointer;color:var(--ink2);font:11px var(--mono)}
+  .settheme:hover{border-color:var(--ink)}
+  .settheme.set-cur{outline:2px solid var(--ink);outline-offset:2px}
+  .setchip{position:relative;display:block;width:56px;height:40px;border:1px solid var(--rule);border-radius:0;overflow:hidden}
+  .setchip-dot{position:absolute;width:9px;height:9px;border-radius:0}
+  .setchip-reset{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);font-style:normal}
+  .setname{font-weight:600;font-size:11.5px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em}
+  .setdesc{font-size:10px;line-height:1.4;color:var(--muted);text-align:center}
+  .setsaved{margin:12px 0 0;font:11.5px var(--mono);color:var(--ink2)}
+  .setsaved[hidden]{display:none}
+
+  /* ---------- closing plate: the inverse of the page ---------- */
+  .sitefoot{
+    margin-top:clamp(3rem,7vw,5rem);
+    background:var(--plate);color:var(--plate-ink);
+    padding:clamp(36px,6vw,64px) clamp(16px,4vw,40px) 20px;
+    font:11px/1.7 var(--mono);
+  }
+  .sitefoot .footinner{max-width:72rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:clamp(22px,4vw,36px)}
+  .sitefoot .footnote{margin:0;max-width:60ch;text-align:center;opacity:.75}
+  .sitefoot .footlinks{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+  .sitefoot .footlinks a{
+    color:inherit;text-decoration:none;
+    font:500 clamp(1.35rem,4vw,2.4rem)/1.12 var(--mono);
+    letter-spacing:.01em;text-transform:uppercase;
+    opacity:.82;transition:opacity .12s ease;
+  }
+  .sitefoot .footlinks a:hover{opacity:1;text-decoration:underline;text-underline-offset:.14em;text-decoration-thickness:1px}
+  .sitefoot .footstack{display:flex;flex-direction:column;width:min(100%,24rem);gap:5px}
+  .sitefoot .footrow{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:100%;margin:0;padding:10px 13px;
+    border:1px solid rgba(127,127,127,.45);
+    border-color:color-mix(in srgb,currentColor 32%,transparent);
+    border-radius:0;background:transparent;color:inherit;cursor:pointer;
+    font:500 10px/1.4 var(--mono);letter-spacing:.13em;text-transform:uppercase;
+    text-align:left;text-decoration:none;
+    transition:background .12s ease,color .12s ease;
+  }
+  .sitefoot .footrow:hover{background:var(--plate-ink);color:var(--plate)}
+  .sitefoot .footrow .fr-ico{font-size:12px;line-height:1}
+  .sitefoot .footbottom{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;
+    margin-top:clamp(18px,4vw,34px);padding-top:14px;
+    border-top:1px solid rgba(127,127,127,.45);
+    border-top-color:color-mix(in srgb,currentColor 32%,transparent);
+    font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;
+  }
+  .sitefoot .footbottom a{color:inherit;text-decoration:none;font-size:15px;line-height:1;padding:2px 6px}
+  .sitefoot .footbottom a:hover{text-decoration:underline}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+    .cf-status.is-busy::after{animation:none;left:0;width:100%;opacity:.45}
+  }
+
+  /* ---------- small screens ---------- */
+  @media (max-width:730px){
+    nav.sitenav > * + *{border-left:0}
+  }
   @media (max-width:760px){
     .canvas .gh-repo{grid-template-columns:1fr;gap:10px}
     .canvas .gh-live{gap:8px 16px}
     .canvas .gh-stat-wide{flex:1 1 100%;max-width:none}
     .canvas .gh-actions{flex-direction:row;align-items:center;gap:14px}
   }
-
-  /* ---------- Financials dashboard (Chart.js) ----------
-     The data is embedded by the build; this is only the frame. Keep the
-     canvases on the paper colour so the chart gridlines and tooltips can
-     follow all four themes. */
-  .canvas .fin{margin:30px 0 0}
-  .canvas .fin-head p{margin:0 0 14px;color:var(--muted);font-size:14px}
-  .canvas .fin-controls{
-    display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
-    margin:0 0 14px;padding:10px 12px;
-    border:1px solid var(--rule);border-radius:6px;background:var(--paper2);
-  }
-  .canvas .fin-controls label{
-    font:600 10px "Helvetica Neue",Arial,sans-serif;letter-spacing:1.4px;
-    text-transform:uppercase;color:var(--muted);
-  }
-  .canvas .fin-controls select{
-    max-width:100%;padding:6px 10px;border:1px solid var(--rule);border-radius:4px;
-    background:var(--paper);color:var(--ink);font:16px Georgia,"Times New Roman",serif;
-  }
-  .canvas .fin-range{
-    margin-left:auto;font:10.5px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:.4px;color:var(--faint);
-  }
-  .canvas .fin-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px}
-  .canvas .fin-tile{
-    min-width:0;padding:9px 11px;border:1px solid var(--rule);border-radius:6px;
-    background:var(--paper);
-  }
-  .canvas .fin-tile .k{
-    display:block;font:600 9px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
-  }
-  .canvas .fin-tile .v{
-    display:block;margin-top:2px;font:600 19px/1.2 Georgia,"Times New Roman",serif;
-    color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
-  }
-  .canvas .fin-tile .v.up{color:#1c6b3a}
-  .canvas .fin-tile .v.down{color:#9c1f16}
-  body[data-theme="ink"] .canvas .fin-tile .v.up,
-  body[data-theme="midnight"] .canvas .fin-tile .v.up{color:#7ee2a8}
-  body[data-theme="ink"] .canvas .fin-tile .v.down,
-  body[data-theme="midnight"] .canvas .fin-tile .v.down{color:#ff9d9d}
-  .canvas .fin-chartcard{
-    margin:0 0 14px;padding:13px 15px 9px;
-    border:1px solid var(--rule);border-radius:6px;background:var(--paper2);
-  }
-  .canvas .fin-charthead{
-    display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
-    gap:3px 12px;margin:0 0 8px;
-  }
-  .canvas .fin-charthead h3{
-    margin:0;font:600 11px "Helvetica Neue",Arial,sans-serif;
-    letter-spacing:1.3px;text-transform:uppercase;color:var(--ink2);
-  }
-  .canvas .fin-charthead span{font:10.5px "Helvetica Neue",Arial,sans-serif;color:var(--faint)}
-  .canvas .fin-canvas{position:relative;height:260px}
-  .canvas .fin-note{font:12.5px/1.55 Georgia,"Times New Roman",serif;color:var(--muted)}
-  .canvas .fin-cta{margin:18px 0 4px}
-  @media (max-width:640px){
-    .canvas .fin-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .canvas .fin-canvas{height:220px}
-    .canvas .fin-range{margin-left:0;flex-basis:100%}
-    .canvas .fin-tile .v{font-size:17px}
-  }
-  @media (max-width:380px){
-    .canvas .fin-tiles{grid-template-columns:1fr}
-  }
-
-  /* ---------- Giscus-ting forum ---------- */
-  .canvas .giscus-wrap{
-    margin:18px 0 0;padding:8px;border:1px solid var(--rule);
-    border-radius:6px;background:var(--paper2);min-height:180px;
-  }
-  .canvas .giscus-wrap.is-fallback{min-height:0}
-  .canvas .giscus-wrap.is-fallback .giscus{display:none}
-  .canvas .giscus{min-height:160px}
-  .canvas .giscus-loading{
-    margin:0;padding:58px 12px;text-align:center;
-    font:italic 13px Georgia,"Times New Roman",serif;color:var(--muted);
-  }
-  .canvas .giscus-wrap.is-ready .giscus-loading,
-  .canvas .giscus-wrap.is-fallback .giscus-loading{display:none}
-  .canvas .giscus-wrap.is-ready .giscus[hidden]{display:block}
-  .canvas .giscus-frame{width:100%;border:0}
-  .canvas .giscus-fallback{
-    margin:0;padding:14px;text-align:center;
-    font:13px/1.55 Georgia,"Times New Roman",serif;color:var(--muted);
-  }
-  .canvas .giscus-fallback[hidden]{display:none}
-  .canvas .giscus-note{font-size:12.5px;color:var(--muted)}
-
-  /* Header badges — comic book, black and white, level with each other,
-     both kept the same distance from the centred logo (438px either side).
-     The blue stays only on the feedback page's Contact us button. */
-  .star-badge{
-    position:absolute;top:64px;left:calc(50% - 606px);z-index:200;width:168px;height:168px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    color:#111;text-decoration:none;text-align:center;
-    /* the hard offset shadow rides the whole silhouette; the ::before/::after
-       pseudo pair draws the black star with a white star inset inside it,
-       since clip-path would otherwise cut any painted outline */
-    filter:drop-shadow(7px 9px 0 rgba(0,0,0,.9));
-    transition:transform .15s ease;
-  }
-  .star-badge::before,.star-badge::after{content:"";position:absolute;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-  .star-badge::before{inset:0;background:#111}
-  .star-badge::after{inset:3px;background:#fffdf7}
-  .star-badge .star-title,.star-badge .star-sub{position:relative;z-index:1}
-  .star-badge:hover{transform:scale(1.06) rotate(-6deg)}
-  .star-badge .star-title{display:block;max-width:70%;font:800 12px/1.25 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:.4px;text-transform:uppercase}
-  .star-badge .star-sub{display:block;margin-top:2px;font:700 8px "Helvetica Neue",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;animation:starpulse 3s ease-in-out infinite}
-  .star-badge .star-title,.star-badge .star-sub{transform:translateY(-5px)}
-  @keyframes starpulse{0%,100%{opacity:.45}50%{opacity:.9}}
-  @media (max-width:1250px) and (min-width:701px){
-    .star-badge{top:20px;left:56px;width:140px;height:140px}
-    .star-badge .star-title{font-size:9px}
-    .star-badge .star-sub{font-size:7px}
-    /* pad the masthead so the badges never sit on the logo or title */
-    body.has-badges .masthead{padding-top:150px}
-  }
-  @media print{.star-badge,.gem-badge{display:none}}
-  .star-badge{cursor:pointer}
-  .gem-badge{
-    position:absolute;top:94px;left:calc(50% + 438px);z-index:200;width:170px;height:110px;
-    display:flex;align-items:center;justify-content:center;
-    background:#fffdf7;
-    color:#111;text-decoration:none;text-align:center;
-    border:3px solid #111;border-radius:14px;
-    box-shadow:7px 8px 0 #111;
-    transform:rotate(1.5deg);
-    transition:transform .15s ease;
-  }
-  .gem-badge:hover{transform:rotate(-1deg) scale(1.05)}
-  .gem-badge .gem-title{display:block;max-width:84%;font:800 14px/1.3 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase}
-  @media (max-width:1250px) and (min-width:701px){
-    .gem-badge{top:52px;left:auto;right:56px;width:150px;height:76px;border-radius:11px;box-shadow:5px 6px 0 #111}
-    .gem-badge .gem-title{font-size:11px}
-  }
-  @media print{.gem-badge{display:none}}
-  .star-badge.warp,.gem-badge.warp{animation:badgepop .6s cubic-bezier(.3,1.3,.4,1) forwards;z-index:1001;will-change:transform}
-  @keyframes badgepop{
-    0%{transform:scale(1);opacity:1}
-    35%{transform:scale(1.22);opacity:1}
-    100%{transform:scale(1.05);opacity:.25}
-  }
-  .star-badge.warp .star-sub{opacity:0}
-  body.warping{overflow:hidden}
-  .page{transition:opacity .3s ease,transform .3s ease}
-  body.warping .page{opacity:0;transform:scale(.985)}
-  #fx{position:fixed;inset:0;z-index:1000;pointer-events:none;overflow:hidden}
-  /* Black-and-ink impact frame on the burst - the only star animation
-     this site ships. The canvas script draws jagged rays and shards. */
-  #fx .comicflash{position:absolute;inset:0;background:#111;opacity:0;animation:comicko .45s ease-out}
-  @keyframes comicko{0%{opacity:0}18%{opacity:.92}38%{opacity:.15}55%{opacity:.6}100%{opacity:0}}
-  #fx canvas{position:absolute;inset:0;width:100%;height:100%}
-  body.arrive .page{animation:arrivefade .55s cubic-bezier(.2,.9,.3,1) both}
-  @keyframes arrivefade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  /* Arrival flash: dark on the default themes, paper-bright on ink and
-     midnight so the same flash keyframes always read. */
-  #arriveflash{position:fixed;inset:0;z-index:1000;pointer-events:none;background:#111;opacity:0;animation:flashfadeink .5s ease-out}
-  @keyframes flashfadeink{0%{opacity:0}28%{opacity:.85}100%{opacity:0}}
-  body[data-theme="midnight"] #arriveflash,body[data-theme="ink"] #arriveflash{background:#fffdf7}
-  .canvas .gallery img{flex:1;min-width:0;object-fit:cover;margin:0;border:1px solid var(--rule2)}
-  .canvas::after{content:"";display:table;clear:both}
-  .canvas table{border-collapse:collapse;margin:0 0 12px;max-width:100%}
-  .canvas th,.canvas td{border:1px solid var(--rule);padding:7px 10px;text-align:left;font-size:14.5px}
-  .canvas th{background:var(--paper2);font:600 12px "Helvetica Neue",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--ink2)}
-  .canvas img.ileft{float:left;margin:4px 14px 8px 0}
-  .canvas img.iright{float:right;margin:4px 0 8px 14px}
-  .canvas img.icenter{display:block;margin-left:auto;margin-right:auto}
-  .masthead a.logolink{display:inline-block;text-decoration:none;transition:opacity .15s ease}
-  .masthead a.logolink:hover{opacity:.78}
-  .contactform{max-width:560px;margin:26px auto 0;padding:20px 22px;border:1px solid var(--rule);border-radius:4px;background:#ecdcc0}
-  .contactform label{display:block;font:600 12px "Helvetica Neue",Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink2);margin:14px 0 5px}
-  .contactform label:first-of-type{margin-top:0}
-  .contactform .sub{display:block;font:italic 12px Georgia,serif;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
-  .contactform input[type=text],.contactform input[type=email],.contactform input[type=tel],.contactform textarea{display:block;width:100%;box-sizing:border-box;font:16px Georgia,serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px;padding:9px 10px;margin:0}
-  .contactform input[type=file]:not(.filepick){display:block;width:100%;box-sizing:border-box;font:15px Georgia,serif;color:var(--ink);background:var(--paper);border:1px dashed var(--rule);border-radius:2px;padding:14px 12px;margin:0;cursor:pointer}
-  .contactform input.filepick{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
-  .contactform .dropzone{display:block;width:100%;margin:0;border:1px dashed var(--rule);border-radius:2px;background:var(--paper);padding:16px 14px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;letter-spacing:.4px;text-transform:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
-  .contactform .dropzone:hover{color:var(--ink2)}
-  .contactform .dropzone:focus{outline:1px solid #1c4fd8;border-color:#1c4fd8}
-  .contactform .dropzone.over{border-color:#1c4fd8;color:var(--ink);background:var(--paper2)}
-  .contactform .filelist{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--ink2)}
-  .contactform .filelist li{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0;padding:5px 0;border-bottom:1px solid var(--rule2)}
-  .contactform .filelist li span{flex:1;min-width:0;overflow-wrap:anywhere}
-  .contactform .filelist button{margin:0;min-height:44px;min-width:72px;padding:8px 10px;background:none;border:1px solid var(--rule);border-radius:2px;color:var(--muted);cursor:pointer;font:12px "Helvetica Neue",Arial,sans-serif;letter-spacing:0;text-transform:none;flex:0 0 auto}
-  .contactform .filelist button:hover{color:#b3261e;border-color:#b3261e}
-  body[data-theme="ink"] .contactform .filelist button:hover{color:#ff8a80;border-color:#ff8a80}
-  .contactform .filehint{font:italic 12px Georgia,serif;color:var(--muted);margin:6px 0 0}
-  .contactform .filehint.over{color:#b3261e}
-  body[data-theme="ink"] .contactform .filehint.over{color:#ff8a80}
-  .contactform textarea{min-height:120px;resize:vertical}
-  .contactform input:focus,.contactform textarea:focus{outline:2px solid var(--link);outline-offset:-1px;border-color:var(--link)}
-  .contactform button{margin-top:16px;padding:10px 26px;font:13px "Helvetica Neue",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:2px;cursor:pointer}
-  .contactform button:hover{opacity:.85}
-  .contactform button:active{transform:translateY(1px)}
-  .contactform button:disabled{opacity:.55;cursor:progress}
-  /* ---- polish pass (Oct 2026) ---- */
-  :focus-visible{outline:2px solid var(--link);outline-offset:2px}
-  .contactform input:focus-visible,.contactform textarea:focus-visible{outline-offset:-1px}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-  ::selection{background:var(--gold);color:#141414}
-  .contactform input[type=text],.contactform textarea{transition:border-color .15s}
-  .contactform input[type=text]:hover,.contactform textarea:hover{border-color:var(--faint)}
-  .cf-disclaimer{margin-bottom:6px}
-  .page hr{border:0;border-top:1px solid var(--rule);margin:34px 0 22px}
-  @media (max-width:520px){.contactform button[type=submit]{width:100%;padding:13px 18px}}
-  /* status line: success banner + the fallback when a submit hangs */
-  .cf-status{display:block;padding:10px 12px;border:1px solid var(--rule);border-radius:2px;background:var(--paper);font:italic 13px/1.5 Georgia,Times,serif;color:var(--ink2);margin:10px 0 0}
-  .cf-status[hidden]{display:none}
-  .cf-status a{color:var(--link)}
-  .cf-status.is-err{border-color:#b3261e;color:#b3261e}
-  body[data-theme="ink"] .cf-status.is-err{border-color:#ff8a80;color:#ff8a80}
-  body[data-theme="midnight"] .cf-status.is-err{border-color:#ff9d9d;color:#ff9d9d}
-  /* while a send is in flight: a moving bar under the status text, and the
-     file controls locked so the list cannot change mid-upload */
-  .cf-status.is-busy{position:relative;overflow:hidden;padding-bottom:15px}
-  .cf-status.is-busy::after{content:"";position:absolute;left:-40%;bottom:0;height:3px;width:40%;background:var(--link);animation:cfbar 1.2s ease-in-out infinite}
-  @keyframes cfbar{0%{left:-40%}100%{left:100%}}
-  @media (prefers-reduced-motion:reduce){.cf-status.is-busy::after{animation:none;left:0;width:100%;opacity:.45}}
-  .contactform.is-sending .dropzone,.contactform.is-sending .filelist button{pointer-events:none;opacity:.55}
-  /* Disclaimer card sitting just under the contact form. Carries who
-     runs the form (one third-party service), what happens when a send
-     is not confirmed (no automatic retry; email directly), and a peer
-     email link so visitors always have a way through. Same border/paper
-     rhythm as the form for unity. */
-  .cf-disclaimer{max-width:560px;box-sizing:border-box;margin:22px auto 0;padding:14px 18px;border:1px solid var(--rule);border-left:3px solid var(--link);border-radius:2px;background:var(--paper2);color:var(--ink2);font:13px/1.55 Georgia,Times,serif}
-  .cf-disclaimer-h{font:600 12px "Helvetica Neue",Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
-  .cf-disclaimer-p{margin:0 0 6px}
-  .cf-disclaimer-p:last-child{margin-bottom:0}
-  .cf-svc{display:inline-block;font:600 12px "Helvetica Neue",Arial,sans-serif;letter-spacing:.4px;background:var(--paper);border:1px solid var(--rule);border-radius:2px;padding:2px 7px;margin:0 4px 4px 0}
-  .cf-svc-or{font:italic 12px Georgia,Times,serif;color:var(--muted);margin:0 4px 4px 0}
-  .cf-svc-sep+.cf-svc{margin-left:0}
-  body[data-theme="ink"] .cf-disclaimer{background:#332e28;border-color:#857763;border-left-color:#9db8ff}
-  body[data-theme="midnight"] .cf-disclaimer{background:#2b2336;border-color:#4d3c6b;border-left-color:#9db8ff}
-  body[data-theme="ink"] .cf-svc,body[data-theme="midnight"] .cf-svc{background:transparent;border-color:#857763}
-  /* the big yes/no panels: on success the form is replaced by the panel, so
-     there is no way to miss that the note went through (or did not) */
-  .contactform[hidden],.cf-done[hidden],.cf-error[hidden]{display:none}
-  .cf-done,.cf-error{max-width:560px;box-sizing:border-box;margin:26px auto 0;padding:22px;border-radius:4px;text-align:left}
-  .cf-done{border:2px solid #1a7f37;background:#eaf4ec}
-  .cf-error{border:2px solid #b3261e;background:#fbeeed}
-  .cf-done-head{font:700 22px Georgia,Times,serif;color:#1a7f37;margin:0 0 8px}
-  .cf-done-sub{font:14px/1.55 Georgia,Times,serif;color:var(--ink2);margin:0}
-  .cf-done-stamp{font:italic 12px Georgia,Times,serif;color:var(--muted);margin:8px 0 0}
-  .cf-again{margin-top:16px;padding:10px 26px;font:13px "Helvetica Neue",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:2px;cursor:pointer}
-  .cf-again:hover{opacity:.85}
-  .cf-error-head{font:700 18px Georgia,Times,serif;color:#b3261e;margin:0 0 8px}
-  .cf-error-body{font:14px/1.55 Georgia,Times,serif;color:var(--ink2);margin:0 0 6px}
-  .cf-error-body a{color:var(--link)}
-  body[data-theme="ink"] .cf-done{border-color:#2f6f4a;background:#243328}
-  body[data-theme="ink"] .cf-done-head{color:#7ee2a8}
-  body[data-theme="ink"] .cf-done-sub,body[data-theme="ink"] .cf-done-stamp,body[data-theme="ink"] .cf-error-body{color:#ddd2c0}
-  body[data-theme="ink"] .cf-error{border-color:#8a4a44;background:#3a2624}
-  body[data-theme="ink"] .cf-error-head{color:#ff8a80}
-  body[data-theme="midnight"] .cf-done{border-color:#3f7f57;background:#28362e}
-  body[data-theme="midnight"] .cf-done-head{color:#7ee2a8}
-  body[data-theme="midnight"] .cf-done-sub,body[data-theme="midnight"] .cf-done-stamp,body[data-theme="midnight"] .cf-error-body{color:#d9cff0}
-  body[data-theme="midnight"] .cf-error{border-color:#8a4a4a;background:#3a262c}
-  body[data-theme="midnight"] .cf-error-head{color:#ff9d9d}
-  /* dark themes: the form fields need to be plainly visible, not black on black */
-  body[data-theme="ink"] .contactform{background:#332e28;border-color:#6b6152}
-  body[data-theme="ink"] .contactform input[type=text],body[data-theme="ink"] .contactform input[type=email],body[data-theme="ink"] .contactform input[type=tel],body[data-theme="ink"] .contactform textarea{background:#3f3830;border-color:#857763;color:#f5efe0}
-  body[data-theme="ink"] .contactform .dropzone{background:#3f3830;border-color:#857763;color:#ddd2c0}
-  body[data-theme="midnight"] .contactform{background:#2b2336;border-color:#4d3c6b}
-  body[data-theme="midnight"] .contactform input[type=text],body[data-theme="midnight"] .contactform input[type=email],body[data-theme="midnight"] .contactform input[type=tel],body[data-theme="midnight"] .contactform textarea{background:#383046;border-color:#9a87c0;color:#f0e9f7}
-  body[data-theme="midnight"] .contactform .dropzone{background:#383046;border-color:#9a87c0;color:#d9cff0}
-  /* ---------- events page: month calendar woven from the list ---------- */
-  /* hidden until the calendar script takes over (no-JS keeps the page clean) */
-  .canvas .evsrc{display:none}
-  .evcal{max-width:680px;margin:22px auto 12px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:20px 20px 14px;box-shadow:0 4px 20px rgba(0,0,0,.04);display:none}
-  body[data-theme="ink"] .evcal{background:var(--paper);border-color:var(--rule)}
-  body[data-theme="midnight"] .evcal{background:var(--paper);border-color:var(--rule)}
-  .evcal-nav-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:18px;border-bottom:1px solid var(--rule2);padding-bottom:12px}
-  .evcal-nav-tabs button{padding:7px 18px;font:600 13px "Helvetica Neue",Arial,sans-serif;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;transition:all .15s ease}
-  .evcal-nav-tabs button:hover{color:var(--ink);background:rgba(0,0,0,.03)}
-  .evcal-nav-tabs button.active{color:var(--ink);background:var(--paper);border-color:var(--rule);box-shadow:0 1px 4px rgba(0,0,0,.06)}
-  body[data-theme="ink"] .evcal-nav-tabs button.active,body[data-theme="midnight"] .evcal-nav-tabs button.active{background:var(--paper2)}
-  .ev-cards-list{display:flex;flex-direction:column;gap:14px;margin:12px 0}
-  .ev-card{display:flex;gap:16px;align-items:flex-start;padding:16px 18px;background:var(--paper);border:1px solid var(--rule2);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.03);text-align:left;transition:transform .15s ease,box-shadow .15s ease}
-  body[data-theme="ink"] .ev-card,body[data-theme="midnight"] .ev-card{background:var(--paper2);border-color:var(--rule)}
-  .ev-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.07);transform:translateY(-1px)}
-  .ev-date-badge{flex:0 0 70px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2b241d;color:#fbf7ee;border-radius:6px;padding:8px 4px;text-align:center}
-  body[data-theme="ink"] .ev-date-badge,body[data-theme="midnight"] .ev-date-badge{background:var(--paper2);border:1px solid var(--rule);color:var(--ink)}
-  .ev-date-badge .ev-badge-month{font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#e2b84b}
-  .ev-date-badge .ev-badge-day{font:800 24px Georgia,serif;line-height:1.1;margin:2px 0}
-  .ev-date-badge .ev-badge-wd{font:600 10px "Helvetica Neue",Arial,sans-serif;opacity:.85;letter-spacing:.5px}
-  .ev-card-content{flex:1;min-width:0}
-  .ev-card-title{margin:0 0 6px;font:700 17px "Helvetica Neue",Arial,sans-serif;color:var(--ink);line-height:1.3}
-  .ev-card-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
-  .ev-card-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:rgba(0,0,0,.04);border-radius:4px;font:600 11.5px "Helvetica Neue",Arial,sans-serif;color:var(--ink2)}
-  body[data-theme="ink"] .ev-card-tag,body[data-theme="midnight"] .ev-card-tag{background:rgba(255,255,255,.07);color:var(--ink)}
-  .ev-card-desc{margin:0 0 10px;font:14px/1.45 Georgia,Times,serif;color:var(--ink2)}
-  .ev-card-actions{margin-top:6px}
-  .canvas a.ev-card-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;margin-top:10px;background:var(--ink);color:var(--paper)!important;border:2px solid var(--ink);border-radius:6px;text-decoration:none;font:700 14px/1.2 "Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-  .canvas a.ev-card-btn:hover{opacity:.9;text-decoration:none;color:var(--paper)!important}
-  .canvas a.ev-card-btn:visited{color:var(--paper)!important}
-  .canvas a.ev-card-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-  .ev-empty-card{text-align:center;padding:32px 18px;border:1px dashed var(--rule);border-radius:8px;background:rgba(0,0,0,.015);margin:16px 0}
-  .ev-empty-card h3{font:700 16px "Helvetica Neue",Arial,sans-serif;color:var(--ink);margin:0 0 6px}
-  .ev-empty-card p{font:14px Georgia,serif;color:var(--muted);margin:0}
-  .ev-past-drawer{margin:24px 0 8px;border-top:1px solid var(--rule);padding-top:14px;text-align:left}
-  .ev-past-drawer summary{cursor:pointer;font:600 12.5px "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-bottom:10px}
-  @media (max-width:560px){
-    .ev-card{flex-direction:column;gap:12px;padding:12px 14px}
-    .ev-date-badge{flex-direction:row;gap:8px;width:100%;padding:5px 10px;justify-content:flex-start}
-    .ev-date-badge .ev-badge-day{font-size:18px}
-  }
-  .evcal .evcal-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center}
-  .evcal .evcal-bar button{min-height:40px;min-width:40px;padding:6px 10px;font:700 16px "Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px;cursor:pointer}
-  .evcal .evcal-bar select{min-height:40px;padding:6px 8px;font:600 16px "Helvetica Neue",Arial,sans-serif;letter-spacing:.5px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px}
-  body[data-theme="ink"] .evcal .evcal-bar button,body[data-theme="ink"] .evcal .evcal-bar select{background:#312a22;border-color:#7a6e58;color:#f0e9da}
-  body[data-theme="midnight"] .evcal .evcal-bar button,body[data-theme="midnight"] .evcal .evcal-bar select{background:#2b2140;border-color:#8471a6;color:#ece5f7}
-  .evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px Georgia,Times,serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px}
-  body[data-theme="ink"] .evcal .ev-search{background:#312a22;border-color:#7a6e58;color:#f0e9da}
-  body[data-theme="midnight"] .evcal .ev-search{background:#2b2140;border-color:#8471a6;color:#ece5f7}
-  .evcal .evcal-bar button:hover{opacity:.85}
-  .evcal .evcal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:12px 0 2px;font:600 10px "Helvetica Neue",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--faint);text-align:center}
-  .evcal .evcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-  .evcal .ev-day{position:relative;min-height:52px;padding:4px 2px 2px;font:13px Georgia,Times,serif;color:var(--ink2);background:var(--paper);border:1px solid var(--rule2);border-radius:2px;cursor:default;text-align:left}
-  body[data-theme="ink"] .evcal .ev-day,body[data-theme="midnight"] .evcal .ev-day{background:var(--paper2)}
-  body[data-theme="ink"] .evcal .ev-day.empty,body[data-theme="midnight"] .evcal .ev-day.empty{background:transparent}
-  body[data-theme="ink"] .evcal .ev-day .ev-dot,body[data-theme="midnight"] .evcal .ev-day .ev-dot{color:var(--ev-mark,#7ee2a8)}
-  .evcal .ev-day.empty{background:transparent;border-color:transparent}
-  .evcal .ev-day.today{box-shadow:inset 0 0 0 2px var(--ink)}
-  .evcal .ev-day.ev-set{border-color:var(--ink)}
-  .evcal .ev-day.ev-set:hover{transform:scale(1.06);z-index:2}
-  .evcal .ev-day .ev-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    font-size:var(--ev-mark-size,17px);line-height:1;color:var(--ev-mark,#1a7f37);background:none;border-radius:0}
-  .evcal .ev-day.ev-open{box-shadow:inset 0 0 0 2px var(--ink)}
-  .evcal .evcal-detail,.evcal .ev-detail{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--rule);
-    border-radius:4px;background:var(--paper);text-align:left}
-  body[data-theme="ink"] .evcal .ev-detail,body[data-theme="midnight"] .evcal .ev-detail{background:var(--paper2)}
-  .evcal .ev-detail .ev-detail-head{margin:0 0 6px;font:700 13px "Helvetica Neue",Arial,sans-serif;letter-spacing:.4px;color:var(--ink)}
-  .evcal .ev-detail .ev-detail-item{margin:0 0 6px;font:13.5px Georgia,Times,serif;color:var(--ink2)}
-  .evcal .ev-detail .ev-detail-item:last-child{margin-bottom:0}
-  .evcal .ev-detail .ev-detail-time{font:700 12px "Helvetica Neue",Arial,sans-serif;color:var(--ev-mark,#1a7f37);margin-right:6px}
-  .evcal .ev-day .ev-tag{display:none}
-  .evcal .evcal-legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:8px 0 4px;font:italic 12px Georgia,Times,serif;color:var(--muted)}
-  .evcal .evcal-legend .ev-mi{padding:2px 8px;border-radius:2px;background:var(--paper);border:1px solid var(--rule2);font-style:normal;font-size:11.5px;color:var(--ink2);text-align:left;display:inline-block}
-  body[data-theme="ink"] .evcal .evcal-legend .ev-mi,body[data-theme="midnight"] .evcal .evcal-legend .ev-mi{background:var(--paper2)}
-  .evcal .evcal-legend b{font-weight:700;font-style:normal}
-  .evcal .evcal-empty{margin:8px 0 4px;font:italic 13px Georgia,Times,serif;color:var(--muted);text-align:center}
-  .evcal-empty[hidden],.evcal .evcal-bar button[hidden]{display:none}
   @media (max-width:700px){
+    body{font-size:15px}
+    .page{padding:16px 14px 0;overflow-x:hidden}
+    .masthead{padding:6px 0 14px}
+    .masthead img{width:64px;height:64px;margin-bottom:12px}
+    .masthead h1{font-size:clamp(1.7rem,8.5vw,2.4rem);letter-spacing:-.01em;overflow-wrap:break-word}
+    .masthead .sitetitle{font-size:1rem;letter-spacing:.02em;overflow-wrap:break-word}
+    .tagline{font-size:10px;letter-spacing:.12em}
+    nav.sitenav{font-size:10px;letter-spacing:.08em}
+    nav.sitenav a,nav.sitenav .cur{padding:8px 8px}
+    nav.sitenav > * + *{border-left:0}
+    .star-badge,.gem-badge{display:none}
+    .canvas{font-size:14.5px;overflow-wrap:break-word}
+    .canvas a,.canvas .gh-name,.canvas .t-big{overflow-wrap:anywhere}
     .evcal{padding:12px 10px 6px}
-    .evcal .ev-day{min-height:44px;font-size:12px}
-  }
-  /* ---------- The Flank button (Financials): the one public door into
-     the ledger, dressed so it reads as the page's main action. Selector
-     keys on the href, so no data-file change is involved. The swirls are
-     masked to var(--ink) so they follow the theme; they spin gold on
-     hover. Reduced motion keeps the lift/color but drops the spin. */
-  .canvas a.btn[href^="flank/"]{
-    position:relative;padding:10px 44px;border-width:2px;font-weight:700;
-    box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--gold),0 8px 18px rgba(0,0,0,.14);
-    transition:transform .18s ease,box-shadow .18s ease;
-  }
-  .canvas a.btn[href^="flank/"]::before,
-  .canvas a.btn[href^="flank/"]::after{
-    content:"";position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;
-    background-color:var(--ink);pointer-events:none;
-    -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12a1 1 0 0 1 1 1a2 2 0 0 1-2 2a3 3 0 0 1-3-3a4 4 0 0 1 4-4a5 5 0 0 1 5 5a6 6 0 0 1-6 6a7 7 0 0 1-7-7a8 8 0 0 1 8-8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/></svg>") center/contain no-repeat;
-            mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12a1 1 0 0 1 1 1a2 2 0 0 1-2 2a3 3 0 0 1-3-3a4 4 0 0 1 4-4a5 5 0 0 1 5 5a6 6 0 0 1-6 6a7 7 0 0 1-7-7a8 8 0 0 1 8-8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/></svg>") center/contain no-repeat;
-  }
-  .canvas a.btn[href^="flank/"]::before{left:13px}
-  .canvas a.btn[href^="flank/"]::after{right:13px;transform:scaleX(-1)}
-  .canvas a.btn[href^="flank/"]:hover{transform:translateY(-1px)}
-  .canvas a.btn[href^="flank/"]:hover::before,
-  .canvas a.btn[href^="flank/"]:hover::after{background-color:var(--gold)}
-  @media (prefers-reduced-motion:no-preference){
-    .canvas a.btn[href^="flank/"]:hover::before{transform:rotate(200deg)}
-    .canvas a.btn[href^="flank/"]:hover::after{transform:scaleX(-1) rotate(200deg)}
-  }
-
-  /* ---------- Settings page: visitor-side site dynamics (theme only for
-     now). Choices ride the same fc-theme localStorage key the star script
-     already reads, so a pick here follows the visitor across every page.
-     The Flank ledger keeps its own look and never follows it. ---------- */
-  .setpanel{
-    border:1px solid var(--rule);border-radius:6px;background:var(--paper2);
-    padding:18px 20px;margin:18px 0 16px;
-  }
-  body[data-theme="ink"] .setpanel{background:#332e28;border-color:#6b6152}
-  body[data-theme="midnight"] .setpanel{background:#2b2336;border-color:#4d3c6b}
-  .setpanel-title{margin:0 0 2px;font:700 17px Georgia,Times,serif;color:var(--ink)}
-  .setpanel-sub{margin:0 0 14px;font:italic 13px Georgia,Times,serif;color:var(--muted)}
-  .setgrid{display:flex;flex-wrap:wrap;gap:10px}
-  .settheme{
-    display:flex;flex-direction:column;align-items:center;gap:7px;width:118px;
-    padding:12px 8px 10px;border:1px solid var(--rule);border-radius:6px;
-    background:var(--paper);cursor:pointer;color:var(--ink2);
-    font:13px Georgia,Times,serif;
-  }
-  .settheme:hover{border-color:var(--ink)}
-  .settheme.set-cur{outline:2px solid var(--ink);outline-offset:2px}
-  .setchip{position:relative;display:block;width:56px;height:40px;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
-  .setchip-dot{position:absolute;width:9px;height:9px;border-radius:50%}
-  .setchip-reset{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);font-style:normal}
-  .setname{font-weight:700;font-size:13.5px;color:var(--ink)}
-  .setdesc{font-size:11px;line-height:1.35;color:var(--muted);text-align:center}
-  .setsaved{margin:12px 0 0;font:italic 13px Georgia,Times,serif;color:var(--ink2)}
-  .setsaved[hidden]{display:none}
-
-  footer{
-    margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--rule);
-    font:.85rem/1.6 "Helvetica Neue",Arial,sans-serif;color:var(--muted);text-align:center;
-  }
-  footer p{margin:.4rem 0}
-  footer .footlinks{margin:0 0 .75rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem .9rem}
-  footer .footlinks a{
-    color:var(--muted);text-decoration:none;margin:0;
-  }
-  footer .footlinks a:hover{color:var(--ink);text-decoration:underline}
-  footer .themetoggle{
-    display:inline-block;margin:.5rem 0 0;padding:.45rem .7rem;
-    border:1px solid var(--rule);border-radius:3px;background:var(--paper2);
-    color:var(--muted);cursor:pointer;
-    font:.72rem/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;
-  }
-  footer .themetoggle:hover{color:var(--ink);border-color:var(--muted);}
-  img{max-width:100%;height:auto}
-  /* ---------- small screens: same site, reshaped ---------- */
-  @media (max-width:700px){
-    body{font-size:17px}
-    .page{padding:16px 14px 48px;overflow-x:hidden}
-    body.has-badges .masthead{padding-top:112px}
-    .masthead img{width:88px;height:88px}
-    h1,.masthead .sitetitle{font-size:22px;letter-spacing:1px;overflow-wrap:break-word}
-    .tagline{font-size:13px}
-    nav.sitenav{
-      display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35rem .9rem;
-      font-size:.74rem;line-height:1.4;padding:.75rem 0;
-    }
-    nav.sitenav a,nav.sitenav .cur{
-      margin:0;white-space:nowrap;
-      padding:.2rem 0;min-height:0;display:inline-flex;align-items:center;
-      border:0;border-radius:0;background:transparent;color:var(--muted);
-    }
-    nav.sitenav a:hover{color:var(--ink);border-color:transparent;text-decoration:underline}
-    nav.sitenav .cur{background:transparent;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:1px}
-    .star-badge{top:8px;left:8px;right:auto;width:104px;height:104px}
-    .star-badge .star-title{font-size:8.5px;max-width:72%;line-height:1.2;letter-spacing:.2px}
-    .star-badge .star-sub{display:none}
-    .gem-badge{top:30px;left:auto;right:8px;width:118px;height:64px;border-radius:10px;border-width:2.5px;box-shadow:4px 5px 0 #111}
-    .gem-badge .gem-title{font-size:9px;letter-spacing:1.2px}
-    .canvas{overflow-wrap:break-word}
-    .canvas *{overflow-wrap:anywhere}
-    /* A dragged button keeps its desktop pixel spot on wide screens, but
-       pixels mean nothing once the canvas narrows: left:286px of an 804px
-       canvas is mid-page, of a ~365px phone canvas it hangs off the right
-       edge and the text wraps one word per line over the nearest image.
-       On small screens a placed button reflows into the text as a centred
-       block, exactly like an undragged one, and keeps its inline colours.
-       !important is what beats the dragged inline style. */
-    .canvas a.btn[style],.canvas a.bigbtn[style]{
-      position:static !important;
-      left:auto !important;right:auto !important;top:auto !important;bottom:auto !important;
-      transform:none !important;
-    }
-    .canvas a.btn[style]{
-      display:block !important;width:fit-content !important;height:auto !important;
-      margin:12px auto !important;padding:12px 24px !important;text-align:center;
-    }
-    .canvas a.bigbtn[style]{
-      width:fit-content !important;height:auto !important;max-width:100% !important;
-      margin:20px auto !important;
-    }
-    /* giant inline titles (40px toolbar sizes and up) stay dramatic on
-       phones instead of running off the screen. The t-big class is stamped
-       by the sanitizer when the inline size is really 40px or more, so
-       small text is never inflated by mistake. Modern-phone reference:
-       393px viewport (iPhone 16e) — 320px still fits because of the vw leg. */
+    .canvas a.btn[style],.canvas a.bigbtn[style]{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important}
+    .canvas a.btn[style]{display:block!important;width:fit-content!important;height:auto!important;margin:12px auto!important;padding:12px 24px!important;text-align:center}
+    .canvas a.bigbtn[style]{width:fit-content!important;height:auto!important;max-width:100%!important;margin:20px auto!important}
     .canvas .t-big{font-size:min(12vw,44px) !important;line-height:1.15}
     .canvas img.small{width:140px}
     .canvas img.medium{width:100%}
+    .canvas img.utill{width:100%}
     .canvas table{display:block;overflow-x:auto}
-    .canvas th,.canvas td{font-size:13.5px;padding:6px 8px}
-    .canvas .t-giant{font-size:26px;line-height:1.25}
-    .canvas .t-huge{font-size:22px}
-    .canvas .gallery{flex-direction:column}
-    .canvas .gallery img{width:100%}
+    .canvas th,.canvas td{font-size:12.5px;padding:6px 8px}
+    .canvas .t-giant{font-size:24px;line-height:1.25}
+    .canvas .t-huge{font-size:20px}
+    .canvas .gallery{grid-template-columns:1fr}
     .canvas .card{padding:14px 14px}
     .cf-disclaimer{margin:16px 0 0;padding:12px 14px}
     .contactform{margin:14px 0 0;padding:16px 14px}
@@ -1564,8 +1437,28 @@ CSS = r'''  :root{
     .canvas a.btn[href^="flank/"]::before{left:9px}
     .canvas a.btn[href^="flank/"]::after{right:9px}
     .settheme{width:104px}
+    .ev-card{flex-direction:column;gap:12px;padding:12px 14px}
+    .ev-date-badge{flex-direction:row;gap:8px;width:100%;padding:5px 10px;justify-content:flex-start}
+    .ev-date-badge .ev-badge-day{font-size:18px}
+    .fin-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .fin-canvas{height:220px}
+    .fin-range{margin-left:0;flex-basis:100%}
+    .fin-tile .v{font-size:16px}
   }
-  @media (hover:none){.contactform .dropzone{padding:18px 14px}}
+  @media (max-width:380px){.canvas .fin-tiles{grid-template-columns:1fr}}
+  @media print{
+    body,body[data-theme="classic"],body[data-theme="ink"],body[data-theme="terminal"],body[data-theme="amber"],body[data-theme="hotdog"]{
+      --paper:#fff;--paper2:#fff;--ink:#000;--ink2:#000;--muted:#333;--faint:#444;
+      --rule:#bbb;--rule2:#ddd;--link:#000;--accent:#000;--gold:#000;
+      --plate:#fff;--plate-ink:#000;--poll-yes:#000;--poll-no:#000;
+    }
+    .star-badge,.gem-badge,nav.sitenav,.sitefoot .themetoggle{display:none}
+    .page{max-width:none;padding:0}
+    body{background:#fff;background-image:none;color:#000}
+    .sitefoot{background:#fff;color:#000;padding:24px 0 0}
+    .sitefoot .footrow{border-color:#999}
+    .sitefoot .footlinks a{font-size:1rem}
+  }
 '''
 
 
@@ -1641,7 +1534,7 @@ def structured_data(canon: str, page_title: str,
     )
 
 
-STAR_TITLE = "Latest and greatest"
+STAR_TITLE = "Latest, and even greatest"
 STAR_SUB = "Click me"
 
 # Links that live in the footer rather than the menu, so the menu stays
@@ -2148,12 +2041,12 @@ def calendar_cards_html(events: list, for_builder: bool = False) -> str:
                     f'data-ev-edit="{int(ev.get("idx", 0))}">Edit event</button></div>')
         past_class = ' past-card' if is_past else ''
         return (f'<article class="ev-card{past_class}" data-ev-idx="{int(ev.get("idx", 0))}">{badge}'
-                f'<div class="ev-card-content"><h3 class="ev-card-title">{title}</h3>{tags_html}{desc}{action}{edit}</div></article>')
+                f'<div class="ev-card-content"><h2 class="ev-card-title">{title}</h2>{tags_html}{desc}{action}{edit}</div></article>')
 
     if upcoming:
         current = '<div class="ev-cards-list">' + ''.join(render(e) for e in upcoming) + '</div>'
     else:
-        current = ('<div class="ev-empty-card"><h3>No upcoming events scheduled right now</h3>'
+        current = ('<div class="ev-empty-card"><h2>No upcoming events scheduled right now</h2>'
                    '<p>Check back soon for new craft fairs and pop-ups.</p></div>')
     if past:
         current += (f'<details class="ev-past-drawer"><summary>Past Events ({len(past)})</summary>'
@@ -2208,7 +2101,7 @@ def calendar_static_html(events: list, year: int, month: int,
 
 
 def page_events(body_html: str) -> list[dict]:
-    """Every dated event in the given markup (the public wrapper)."""
+    """Every dated event in the given markup (used by the local editor)."""
     return _parse_list_events(body_html)
 
 
@@ -2419,9 +2312,6 @@ CAL_DEFAULTS = {
     "size": 17,
 }
 
-CAL_SYMBOLS = ("●", "•", "■", "▲", "▼", "★", "◆", "✦", "✚", "♦")
-
-
 def sanitize_calendar_config(doc, base: dict | None = None) -> dict:
     """Keep only the known calendar keys, with sane values."""
     cfg = dict(CAL_DEFAULTS if base is None else base)
@@ -2488,22 +2378,22 @@ def place_calendar(body_html: str, cfg: dict | None = None) -> tuple[str, str]:
     script = r"""<script>(function(){
 var EV=__EVENTS__,cal=document.getElementById("evcal");if(!cal)return;
 var MARK=__MARK__,MARKCOLOR=__COLOR__,MARKSIZE=__SIZE__;
-cal.style.display="block";cal.style.setProperty("--ev-mark",MARKCOLOR);cal.style.setProperty("--ev-mark-size",MARKSIZE+"px");
+cal.style.display="block";document.body.classList.add("ev-ready");cal.style.setProperty("--ev-mark",MARKCOLOR);cal.style.setProperty("--ev-mark-size",MARKSIZE+"px");
 var cards=document.getElementById("ev-cards"),grid=document.getElementById("ev-grid"),monthSel=document.getElementById("ev-month"),yearSel=document.getElementById("ev-year"),empty=document.getElementById("ev-empty"),detail=document.getElementById("ev-detail"),search=document.getElementById("ev-search"),reset=document.getElementById("ev-reset"),calWrap=document.getElementById("ev-cal-wrap");
 var months=["January","February","March","April","May","June","July","August","September","October","November","December"],today=new Date(),ty=today.getFullYear(),cm=today.getMonth()+1,cy=ty;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function dateKey(e){return e.y*10000+e.m*100+e.d;}
 function renderCards(){var now=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate(),up=[],past=[];EV.forEach(function(e){(dateKey(e)>=now?up:past).push(e);});up.sort(function(a,b){return dateKey(a)-dateKey(b);});past.sort(function(a,b){return dateKey(b)-dateKey(a);});
 function card(e,isPast){var title=esc(e.title||e.label||"Event"),tags="";if(e.times)tags+='<span class="ev-card-tag">Time: '+esc(e.times)+'</span>';if(e.venue)tags+='<span class="ev-card-tag">Venue: '+esc(e.venue)+'</span>';var desc=e.details?'<p class="ev-card-desc">'+esc(e.details)+'</p>':'';var action="";if(e.link&&e.link.url){var txt=e.link.text||"Event details";if(/^(here|link)$/i.test(txt))txt="Event details";action='<div class="ev-card-actions"><a class="ev-card-btn" href="'+esc(e.link.url)+'" target="_blank" rel="noopener">'+esc(txt)+' &rarr;</a></div>';}
-return '<article class="ev-card'+(isPast?' past-card':'')+'"><div class="ev-date-badge"><span class="ev-badge-month">'+esc(e.ms)+'</span><span class="ev-badge-day">'+esc(e.d)+'</span><span class="ev-badge-wd">'+esc(e.wd)+'</span></div><div class="ev-card-content"><h3 class="ev-card-title">'+title+'</h3>'+(tags?'<div class="ev-card-tags">'+tags+'</div>':'')+desc+action+'</div></article>';}
-var output=up.length?'<div class="ev-cards-list">'+up.map(function(e){return card(e,false);}).join("")+'</div>':'<div class="ev-empty-card"><h3>No upcoming events scheduled right now</h3><p>Check back soon for new craft fairs and pop-ups.</p></div>';
+return '<article class="ev-card'+(isPast?' past-card':'')+'"><div class="ev-date-badge"><span class="ev-badge-month">'+esc(e.ms)+'</span><span class="ev-badge-day">'+esc(e.d)+'</span><span class="ev-badge-wd">'+esc(e.wd)+'</span></div><div class="ev-card-content"><h2 class="ev-card-title">'+title+'</h2>'+(tags?'<div class="ev-card-tags">'+tags+'</div>':'')+desc+action+'</div></article>';}
+var output=up.length?'<div class="ev-cards-list">'+up.map(function(e){return card(e,false);}).join("")+'</div>':'<div class="ev-empty-card"><h2>No upcoming events scheduled right now</h2><p>Check back soon for new craft fairs and pop-ups.</p></div>';
 if(past.length)output+='<details class="ev-past-drawer"><summary>Past Events ('+past.length+')</summary><div class="ev-cards-list">'+past.map(function(e){return card(e,true);}).join("")+'</div></details>';cards.innerHTML=output;}
 var ys={};var ymin=ty-1,ymax=ty+5;EV.forEach(function(e){if(e.y<ymin)ymin=e.y;if(e.y>ymax)ymax=e.y;});for(var y=ymin;y<=ymax;y++)ys[y]=1;Object.keys(ys).map(Number).sort(function(a,b){return a-b;}).forEach(function(y){var o=document.createElement("option");o.value=y;o.textContent=y;yearSel.appendChild(o);});months.forEach(function(m,i){var o=document.createElement("option");o.value=i+1;o.textContent=m;monthSel.appendChild(o);});
 var near=null,tk=ty*10000+(today.getMonth()+1)*100+today.getDate();EV.forEach(function(e){if(dateKey(e)>=tk&&(!near||dateKey(e)<dateKey(near)))near=e;});if(near){cm=near.m;cy=near.y;}monthSel.value=cm;yearSel.value=cy;
 function q(){return(search.value||"").trim().toLowerCase();}function evOn(e){return !q()||String(e.match||e.label||"").toLowerCase().indexOf(q())>=0;}
-function closeDay(){detail.hidden=true;detail.innerHTML="";grid.querySelectorAll(".ev-open").forEach(function(n){n.classList.remove("ev-open");});}
-function openDay(d){var mine=EV.filter(function(e){return e.y===cy&&e.m===cm&&e.d===d;});if(!mine.length)return;detail.innerHTML="";var head=document.createElement("p");head.className="ev-detail-head";head.textContent=new Date(cy,cm-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});detail.appendChild(head);mine.forEach(function(e){var item=document.createElement("p");item.className="ev-detail-item";if(e.times){var t=document.createElement("span");t.className="ev-detail-time";t.textContent=e.times;item.appendChild(t);}item.appendChild(document.createTextNode(e.full||e.label||""));detail.appendChild(item);});detail.hidden=false;grid.querySelectorAll(".ev-day").forEach(function(n){if(n.getAttribute("data-d")==String(d))n.classList.add("ev-open");});}
-function renderGrid(){var y=cy,mo=cm,first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),dow=first.getDay();grid.innerHTML="";for(var i=0;i<dow;i++){var blank=document.createElement("span");blank.className="ev-day empty";grid.appendChild(blank);}var count=0;for(var d=1;d<=days;d++){var mine=EV.filter(function(e){return e.y===y&&e.m===mo&&e.d===d&&evOn(e);}),cell=document.createElement("button");cell.type="button";cell.className="ev-day";cell.textContent=d;cell.setAttribute("data-d",d);if(d===today.getDate()&&y===ty&&mo===today.getMonth()+1)cell.classList.add("today");if(mine.length){count++;cell.classList.add("ev-set");var dot=document.createElement("span");dot.className="ev-dot";dot.textContent=MARK;cell.appendChild(dot);cell.setAttribute("aria-label",mine.map(function(e){return e.day+" — "+e.label;}).join(" | "));}else if(q()){cell.hidden=true;}grid.appendChild(cell);}empty.hidden=!!count;empty.textContent=q()?"No events match your search.":"No events found for this month.";closeDay();}
+function closeDay(){detail.hidden=true;detail.innerHTML="";grid.querySelectorAll(".ev-open").forEach(function(n){n.classList.remove("ev-open");n.setAttribute("aria-expanded","false");});}
+function openDay(d){var mine=EV.filter(function(e){return e.y===cy&&e.m===cm&&e.d===d;});if(!mine.length)return;detail.innerHTML="";var head=document.createElement("p");head.className="ev-detail-head";head.textContent=new Date(cy,cm-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});detail.appendChild(head);mine.forEach(function(e){var item=document.createElement("p");item.className="ev-detail-item";if(e.times){var t=document.createElement("span");t.className="ev-detail-time";t.textContent=e.times;item.appendChild(t);}item.appendChild(document.createTextNode(e.full||e.label||""));detail.appendChild(item);});detail.hidden=false;grid.querySelectorAll(".ev-day").forEach(function(n){if(n.getAttribute("data-d")==String(d)){n.classList.add("ev-open");n.setAttribute("aria-expanded","true");}});}
+function renderGrid(){var y=cy,mo=cm,first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),dow=first.getDay();grid.innerHTML="";for(var i=0;i<dow;i++){var blank=document.createElement("span");blank.className="ev-day empty";grid.appendChild(blank);}var count=0;for(var d=1;d<=days;d++){var mine=EV.filter(function(e){return e.y===y&&e.m===mo&&e.d===d&&evOn(e);}),cell=document.createElement(mine.length?"button":"span");if(mine.length)cell.type="button";cell.className="ev-day";cell.textContent=d;cell.setAttribute("data-d",d);if(d===today.getDate()&&y===ty&&mo===today.getMonth()+1)cell.classList.add("today");if(mine.length){count++;cell.classList.add("ev-set");var dot=document.createElement("span");dot.className="ev-dot";dot.textContent=MARK;cell.appendChild(dot);cell.setAttribute("aria-label",mine.map(function(e){return e.day+" — "+e.label;}).join(" | "));cell.setAttribute("aria-expanded","false");}else if(q()){cell.hidden=true;}grid.appendChild(cell);}empty.hidden=!!count;empty.textContent=q()?"No events match your search.":"No events found for this month.";closeDay();}
 renderCards();renderGrid();
 cal.addEventListener("click",function(e){var tab=e.target.closest("[data-cal-tab]");if(tab){cal.querySelectorAll("[data-cal-tab]").forEach(function(b){b.classList.toggle("active",b===tab);b.setAttribute("aria-selected",b===tab?"true":"false");});var gridMode=tab.getAttribute("data-cal-tab")==="grid";calWrap.hidden=!gridMode;cards.hidden=gridMode;return;}var day=e.target.closest("[data-d]");if(day){var d=+day.getAttribute("data-d");if(day.classList.contains("ev-open"))closeDay();else{closeDay();openDay(d);}}});
 function sync(){monthSel.value=cm;var found=false;for(var i=0;i<yearSel.options.length;i++)if(+yearSel.options[i].value===cy)found=true;if(!found){var o=document.createElement("option");o.value=cy;o.textContent=cy;yearSel.appendChild(o);}yearSel.value=cy;}
@@ -2600,32 +2490,31 @@ def _poll_date_text(poll: dict) -> str:
 POLLS_CSS = """<style>
 /* Every colour here comes from the site's theme variables, so Polls looks
    right in Classic, Parchment, Ink and Midnight alike. */
-.poll{border:1px solid var(--rule);border-radius:6px;padding:18px 20px;margin:16px 0;background:var(--paper2);color:var(--ink2)}
-.poll h3{margin:0 0 4px;font-size:22px;color:var(--ink)}
+.poll{border:1px solid var(--rule);border-radius:0;padding:18px 20px;margin:16px 0;background:var(--paper2);color:var(--ink2)}
+.poll h3{margin:0 0 4px;font:600 18px var(--mono);letter-spacing:.02em;color:var(--ink)}
 .poll-details{color:var(--ink2);margin:0 0 8px}
-.poll-when{font:12px "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin:0 0 10px;letter-spacing:.3px}
-.poll-note{font:12px "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin:0 0 12px}
-.poll-tabs{display:flex;gap:6px;margin:0 0 12px}
-.poll-tabs button{border:1px solid var(--rule);background:var(--paper);border-radius:4px;padding:6px 14px;font:12px "Helvetica Neue",Arial,sans-serif;cursor:pointer;color:var(--ink2)}
+.poll-when{font:11px var(--mono);color:var(--muted);margin:0 0 10px;letter-spacing:.06em}
+.poll-note{font:11px var(--mono);color:var(--muted);margin:0 0 12px}
+.poll-tabs{display:flex;gap:0;margin:0 0 12px}
+.poll-tabs button{border:1px solid var(--rule);background:var(--paper);border-radius:0;padding:6px 14px;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;color:var(--ink2)}
+.poll-tabs button+button{border-left:0}
 .poll-tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .poll-pane[hidden]{display:none}
-.poll-counts{font:13px "Helvetica Neue",Arial,sans-serif;color:var(--ink2);margin:12px 0 0}
+.poll-counts{font:12px var(--mono);color:var(--ink2);margin:12px 0 0}
 .poll-chart{position:relative;height:62px;max-width:520px;margin:0 0 10px}
 .poll-chart canvas{display:block;width:100%!important;height:100%!important}
-.poll-total{font:12px "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin:0}
-.poll-counts b{font-size:15px}
-.poll-form iframe{width:100%;max-width:640px;height:1000px;border:1px solid var(--rule);border-radius:6px;background:var(--paper)}
+.poll-total{font:11px var(--mono);color:var(--muted);margin:0}
+.poll-counts b{font-size:14px}
+.poll-form iframe{width:100%;max-width:640px;height:1000px;border:1px solid var(--rule);border-radius:0;background:var(--paper)}
 @media (max-width:700px){.poll-form iframe{height:1180px}}
 @media (max-width:380px){.poll-form iframe{height:1260px}}
-.poll-links{margin:8px 0 0;font:13px "Helvetica Neue",Arial,sans-serif}
+.poll-links{margin:8px 0 0;font:12px var(--mono)}
 .poll-links a{display:inline-block;margin:0 10px 6px 0}
-.pc-item{padding:8px 0;border-bottom:1px solid var(--rule2);margin:0;font-size:15px}
-.pc-vote{font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#1a7f37;margin-right:8px}
-.pc-vote.no{color:#a1261e}
-.pc-signed{font:11px "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-left:8px}
+.pc-item{padding:8px 0;border-bottom:1px solid var(--rule2);margin:0;font-size:13px}
+.pc-vote{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--poll-yes);margin-right:8px}
+.pc-vote.no{color:var(--poll-no)}
+.pc-signed{font:10px var(--mono);color:var(--muted);margin-left:8px}
 .pc-empty{color:var(--muted);font-style:italic}
-body[data-theme="ink"] .pc-vote,body[data-theme="midnight"] .pc-vote{color:#7ee2a8}
-body[data-theme="ink"] .pc-vote.no,body[data-theme="midnight"] .pc-vote.no{color:#ff9d9d}
 </style>"""
 
 
@@ -2863,12 +2752,12 @@ def nav_html(pages, current: str, root: str = "") -> str:
     parts = []
     for p in [p for p in pages if not p.get("hidden")]:
         if p["slug"] == current:
-            parts.append(f'<span class="cur">{html.escape(p["nav"])}</span>')
+            parts.append(f'<span class="cur" aria-current="page">{html.escape(p["nav"])}</span>')
         else:
             parts.append(
                 f'<a href="{root if root and p["slug"] == "index" else root + html.escape(p["slug"]) + ".html"}">'
                 f'{html.escape(p["nav"])}</a>')
-    return '  <nav class="sitenav">\n    ' + "\n    ".join(parts) + "\n  </nav>\n"
+    return '  <nav class="sitenav" aria-label="Main">\n    ' + "\n    ".join(parts) + "\n  </nav>\n"
 
 
 # ---------------------------------------------------------------------------
@@ -2889,10 +2778,10 @@ SITE_JS = r'''(function () {
   // The visitor's choice follows them across pages. Only the storage calls
   // are guarded (private mode can throw); any real script error reaches the
   // console instead of being swallowed.
-  var THEMES = ["classic", "parchment", "ink", "midnight"];
+  var THEMES = ["classic", "ink", "terminal", "amber", "hotdog"];
   var body = document.body;
   var defaultTheme = body.dataset.defaultTheme || body.dataset.theme || "classic";
-  function isDark(name) { return name === "midnight" || name === "ink"; }
+  function isDark(name) { return name === "ink" || name === "terminal" || name === "amber" || name === "hotdog"; }
 
   function savedTheme() {
     try { return localStorage.getItem("fc-theme"); } catch (err) { return null; }
@@ -2902,16 +2791,20 @@ SITE_JS = r'''(function () {
   }
 
   var saved = savedTheme();
+  // Old theme ids from before the palette remake keep their meaning.
+  if (saved === "midnight") { saved = "ink"; }
+  if (saved === "parchment") { saved = "classic"; }
   if (THEMES.indexOf(saved) !== -1) {
     body.dataset.theme = saved;
   } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    body.dataset.theme = "midnight";
+    body.dataset.theme = "ink";
   }
 
   var themeButton = document.getElementById("theme-toggle");
   function labelThemeButton() {
     if (themeButton) {
-      themeButton.textContent = isDark(body.dataset.theme) ? "Light mode" : "Dark mode";
+      var label = themeButton.querySelector(".tlabel") || themeButton;
+      label.textContent = isDark(body.dataset.theme) ? "Light mode" : "Dark mode";
     }
   }
   labelThemeButton();
@@ -2919,9 +2812,9 @@ SITE_JS = r'''(function () {
     themeButton.addEventListener("click", function () {
       var next;
       if (isDark(body.dataset.theme)) {
-        next = isDark(defaultTheme) ? "parchment" : defaultTheme;
+        next = isDark(defaultTheme) ? "classic" : defaultTheme;
       } else {
-        next = "midnight";
+        next = "ink";
       }
       body.dataset.theme = next;
       saveTheme(next);
@@ -3276,10 +3169,10 @@ SITE_JS = r'''(function () {
 # Tiny inline snippet: applies the saved light/dark choice before the first
 # paint so Midnight visitors never see a white flash while site.js loads.
 THEME_BOOT_TAG = ("<script>try{var t=localStorage.getItem('fc-theme');"
-                  "if(t==='midnight'||t==='classic'||t==='parchment'||t==='ink')"
+                  "if(t==='classic'||t==='ink'||t==='terminal'||t==='amber'||t==='hotdog')"
                   "document.body.dataset.theme=t;"
                   "else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)"
-                  "document.body.dataset.theme='midnight'}catch(_){}</script>\n")
+                  "document.body.dataset.theme='ink'}catch(_){}</script>\n")
 
 
 def minify_css(css: str) -> str:
@@ -3372,8 +3265,14 @@ _IMAGE_SIZES: dict = {}
 REMOTE_IMAGE_SIZES: dict = {
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp": (1064, 1064),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp": (440, 440),
+    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-iso.webp": (1064, 784),
+    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-bottom.webp": (1064, 1064),
     "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp": (1064, 448),
+    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-iso.webp": (1064, 704),
+    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-bottom.webp": (1064, 448),
     "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-top.webp": (672, 1064),
+    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-iso.webp": (1064, 784),
+    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-bottom.webp": (672, 1064),
 }
 
 
@@ -3483,7 +3382,6 @@ def write_assets(out_dir: Path, logo_path: Path) -> str:
 def render_page(title: str, tagline: str, footer: str, theme: str,
                 pages, slug: str, body_html: str, logo_uri: str,
                 description: str = "", custom_css: str = "",
-                star_animation: str = STAR_ANIMATION_DEFAULT,
                 form_html: str = "",
                 cal_cfg: dict | None = None,
                 polls_doc: dict | None = None,
@@ -3495,9 +3393,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     favicon_uri = favicon_uri or FAVICON_URI
     touch_icon_uri = touch_icon_uri or TOUCH_URI
     page_meta = next((p for p in pages if p["slug"] == slug), {})
-    home_title = re.sub(r"\s+&\s+", " AND ", title) if " & " in title else title
-    sub_title = re.sub(r"\s+(?:AND|and)\s+", " & ", title) if re.search(r"\b(?:AND|and)\b", title) else title
-    masthead_title = home_title if slug == "index" else sub_title
+    masthead_title = title
     # The browser title and search description come from data/site.json.
     # They are used exactly as written: each page title already ends with
     # " | Flamingo & Cactus", so the site name never appears twice.
@@ -3535,29 +3431,48 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     heading_html = (f'    <h1>{html.escape(page_heading)}</h1>\n'
                     if page_heading else "")
     if placed or heading_html:
-        canvas = (f'  <div class="canvas">\n{heading_html}{placed}'
-                  f"{cal_script}{poll_script}{set_script}\n  </div>\n")
+        canvas = (f'  <main class="canvas">\n{heading_html}{placed}'
+                  f"{cal_script}{poll_script}{set_script}\n  </main>\n")
 
     # Badges (the star and the Feedback gem) belong to the home page. On
     # every other page they ate the top of a phone screen before the logo.
     badges = f"{star_html(pages)}{gem_html(pages)}" if slug == "index" else ""
-    body_attrs = (f' class="has-badges"' if badges else "")
+    logo_px = 120 if slug == "index" else 84
 
     # The footer is the small print plus the links that no longer fit in
     # the menu: News, Feedback, Polls and Settings. The theme button is
     # wired by site.js (the same fc-theme key the Settings page writes).
     footer_text = html.escape(footer).strip()
-    footer_links = " &middot; ".join(
-        [f'<a href="{html.escape(s)}.html">{html.escape(label)}</a>'
-         for s, label in FOOTER_LINKS
-         if any(p["slug"] == s for p in pages)] +
-        [f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{html.escape(label)}</a>'
-         for label, url in FOOTER_EXTERNAL_LINKS])
-    footer_block = ('  <footer>\n'
-                    + (f'    <p>{footer_text}</p>\n' if footer_text else "")
-                    + (f'    <p class="footlinks">{footer_links}</p>\n' if footer_links else "")
-                    + '    <button type="button" class="themetoggle" id="theme-toggle">Dark mode</button>\n'
-                    + "  </footer>\n")
+    have = {p["slug"] for p in pages}
+    # The closing plate, modelled on nothing.tech's footer: a few large
+    # links, a narrow stack of ruled rows, and a bottom line. It is always
+    # the inverse of the page (ink ground, paper text), like a colophon.
+    big_slugs = ("latest", "feedback", "promotional", "quotes")
+    row_slugs = ("settings",)
+    big_links = "".join(
+        f'<a href="{html.escape(s)}.html">{html.escape(label)}</a>'
+        for s, label in FOOTER_LINKS if s in big_slugs and s in have)
+    row_links = "".join(
+        f'<a class="footrow" href="{html.escape(s)}.html"><span>{html.escape(label)}</span>'
+        f'<span class="fr-ico" aria-hidden="true">&rarr;</span></a>'
+        for s, label in FOOTER_LINKS if s in row_slugs and s in have)
+    row_links += "".join(
+        f'<a class="footrow" href="{html.escape(url)}" target="_blank" rel="noopener">'
+        f'<span>{html.escape(label)}</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>'
+        for label, url in FOOTER_EXTERNAL_LINKS)
+    footer_block = (
+        '<footer class="sitefoot">\n'
+        '  <div class="footinner">\n'
+        + (f'    <p class="footnote">{footer_text}</p>\n' if footer_text else "")
+        + (f'    <nav class="footlinks" aria-label="Footer">\n      {big_links}\n    </nav>\n'
+           if big_links else "")
+        + '    <div class="footstack">\n      ' + row_links + "\n"
+        + '      <button type="button" class="footrow themetoggle" id="theme-toggle">'
+        + '<span class="tlabel">Dark mode</span><span class="fr-ico" aria-hidden="true">&#9680;</span></button>\n'
+        + "    </div>\n"
+        + '    <div class="footbottom"><span>' + html.escape(tagline) + '</span>'
+        + '<a href="#top" aria-label="Back to top">&uarr;</a></div>\n'
+        + "  </div>\n</footer>\n")
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n'
@@ -3573,6 +3488,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<link rel="canonical" href="{canon}">\n'
         f'<link rel="icon" type="image/png" href="{favicon_uri}">\n'
         f'<link rel="apple-touch-icon" sizes="512x512" href="{touch_icon_uri}">\n'
+        '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>\n'
         f'<meta property="og:title" content="{html.escape(page_title, quote=True)}">\n'
         f'<meta property="og:description" content="{html.escape(desc, quote=True)}">\n'
         f'<meta property="og:type" content="website">\n'
@@ -3583,13 +3499,13 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         + css_link() + "\n"
         + custom_style_block(custom_css) +
         "</head>\n"
-        f'<body{body_attrs} data-theme="{theme}" data-default-theme="{theme}" data-star-animation="{STAR_ANIMATION_DEFAULT}">\n'
+        f'<body data-theme="{theme}" data-default-theme="{theme}" data-page="{html.escape(slug, quote=True)}">\n'
         f"{THEME_BOOT_TAG}"
-        '<div class="page">\n'
+        '<div class="page" id="top">\n'
         f"{badges}"
         "\n"
         '  <div class="masthead">\n'
-        f'    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="{logo_uri}" alt="Flamingo and Cactus" width="96" height="96" fetchpriority="high"></a>\n'
+        f'    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="{logo_uri}" alt="Flamingo and Cactus" width="{logo_px}" height="{logo_px}" fetchpriority="high"></a>\n'
         + (f"    <h1>{html.escape(masthead_title)}</h1>\n" if slug == "index"
            else f'    <p class="sitetitle">{html.escape(masthead_title)}</p>\n')
         + f"    <p class=\"tagline\">{html.escape(tagline)}</p>\n"
@@ -3599,8 +3515,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         "\n"
         f"{canvas}"
         f"{form_block}"
-        f"{footer_block}"
         "</div>\n"
+        f"{footer_block}"
         # Starburst: the comic ink-and-paper burst is the only effect on this
         # site. Click the star, badge pops, a black-and-white impact frame
         # flashes, ink shards fly out, then the page reroutes. Returning to
@@ -3629,21 +3545,20 @@ __CSS__
 </style>
 </head>
 <body data-theme="classic" data-default-theme="classic">
+__THEMEBOOT__
 <div class="page">
   <div class="masthead">
-    <a class="logolink" href="/" aria-label="Go to the main page"><img src="__LOGO__" alt="Flamingo &amp; Cactus" width="96" height="96"></a>
-    <h1>Flamingo &amp; Cactus</h1>
+    <a class="logolink" href="/" aria-label="Go to the main page"><img src="__LOGO__" alt="Flamingo &amp; Cactus" width="84" height="84"></a>
+    <p class="sitetitle">Flamingo &amp; Cactus</p>
     <p class="tagline">__TAGLINE__</p>
   </div>
 __NAV__
   <div class="hr"></div>
   <main class="canvas">
-    <h2>Page not found</h2>
+    <h1>Page not found</h1>
     <p>The page you asked for isn't here. It may have moved, or the address may have a typo.</p>
     <p><a href="/">Go to the home page</a> &middot; <a href="/contact.html">Contact us</a></p>
   </main>
-  <footer>
-  </footer>
 </div>
 </body>
 </html>
@@ -3671,20 +3586,18 @@ __CSS__
 </style>
 </head>
 <body data-theme="classic" data-default-theme="classic">
+__THEMEBOOT__
 <div class="page">
   <div class="masthead">
-    <img src="__LOGO__" alt="Flamingo and Cactus">
-    <h1>Flamingo &amp; Cactus</h1>
+    <img src="__LOGO__" alt="Flamingo and Cactus" width="84" height="84">
+    <p class="sitetitle">Flamingo &amp; Cactus</p>
   </div>
   <div class="hr"></div>
-  <main>
-    <h2>It went through.</h2>
+  <main class="canvas">
+    <h1>It went through.</h1>
     <p>Your message is in our inbox. We read everything &mdash; thank you!</p>
     <p>You can close this page, or <a href="/contact.html">go back to the contact page</a>.</p>
   </main>
-  <div class="hr"></div>
-  <footer>
-  </footer>
 </div>
 <script>
 try{if(window.parent&&window.parent!==window){window.parent.postMessage("flamingo-cf-ack","*");}}catch(_){}
@@ -3704,24 +3617,27 @@ try{if(window.parent&&window.parent!==window){window.parent.postMessage("flaming
 
 
 SETTINGS_NAMES = {
-    "classic": "Classic",
-    "parchment": "Parchment",
-    "ink": "Ink",
-    "midnight": "Midnight",
+    "classic": "Classic White",
+    "ink": "Classic Black",
+    "terminal": "Terminal",
+    "amber": "Amber",
+    "hotdog": "Hotdog Stand",
 }
 
 SETTINGS_CHIPS = {
-    "classic": ("#ffffff", "#d9d9d9", "#141414", "#0b2a8c", "#c9a227"),
-    "parchment": ("#f7f1e1", "#b8ab88", "#2b2417", "#1a3a7c", "#c9a227"),
-    "ink": ("#262220", "#6b6152", "#f5efe0", "#9db8ff", "#c9a227"),
-    "midnight": ("#221c2c", "#4d3c6b", "#f0e9f7", "#d3b8ff", "#c9a227"),
+    "classic": ("#f4f2ea", "#c7c3b4", "#14140f", "#1d5c43", "#a93545"),
+    "ink": ("#101110", "#33362c", "#e8e5da", "#8ccfa6", "#e58a96"),
+    "terminal": ("#050806", "#1d3a25", "#b9ffcf", "#7dffa8", "#ff8fa3"),
+    "amber": ("#0c0803", "#3a2a12", "#ffd9a0", "#ffb454", "#ff7a5c"),
+    "hotdog": ("#8f1d17", "#d94a3d", "#ffe14d", "#7cf5c7", "#fff3b0"),
 }
 
 SETTINGS_DESCS = {
-    "classic": "White paper, ink black",
-    "parchment": "Aged paper, soft brown",
-    "ink": "Charcoal slate, cream text",
-    "midnight": "Deep violet night",
+    "classic": "Paper white, ink black",
+    "ink": "Ink black, paper white",
+    "terminal": "Phosphor green on black",
+    "amber": "Amber glow on black",
+    "hotdog": "Mustard on ketchup, as the ancients intended",
 }
 
 
@@ -3739,7 +3655,7 @@ def settings_chip(theme: str) -> str:
 
 def settings_panel_html(default_theme: str) -> str:
     cards = []
-    for theme in ("classic", "parchment", "ink", "midnight"):
+    for theme in THEMES:
         cards.append(
             f'<button type="button" class="settheme" data-theme-choice="{theme}">\n'
             f'  {settings_chip(theme)}\n'
@@ -3762,7 +3678,7 @@ def settings_panel_html(default_theme: str) -> str:
         'Your choice is saved in this browser and follows you across every '
         'page.</p>\n'
         f'  <div class="setgrid">\n' + "\n".join(cards) + "\n  </div>\n"
-        '  <p class="setsaved" id="set-saved" hidden></p>\n'
+        '  <p class="setsaved" id="set-saved" role="status" hidden></p>\n'
         "</div>"
     )
 
@@ -3770,8 +3686,8 @@ def settings_panel_html(default_theme: str) -> str:
 SETTINGS_SCRIPT = r'''
 <script>
 (function(){
-var THEMES=["classic","parchment","ink","midnight"];
-var NAMES={classic:"Classic",parchment:"Parchment",ink:"Ink",midnight:"Midnight"};
+var THEMES=["classic","ink","terminal","amber","hotdog"];
+var NAMES={classic:"Classic White",ink:"Classic Black",terminal:"Terminal",amber:"Amber",hotdog:"Hotdog Stand"};
 var DEFAULT="__DEFAULT__";
 var body=document.body;
 var panel=document.querySelector(".setpanel");
@@ -3780,17 +3696,19 @@ var cards=panel.querySelectorAll(".settheme");
 var note=document.getElementById("set-saved");
 function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
-function effectiveDefault(){return prefersDark()?"midnight":DEFAULT;}
+function effectiveDefault(){return prefersDark()?"ink":DEFAULT;}
 function mark(){
   var cur=saved()||"";
   for(var i=0;i<cards.length;i++){
     var want=cards[i].getAttribute("data-theme-choice")||"";
-    if(want===cur){cards[i].classList.add("set-cur");}
-    else{cards[i].classList.remove("set-cur");}
+    if(want===cur){cards[i].classList.add("set-cur");cards[i].setAttribute("aria-pressed","true");}
+    else{cards[i].classList.remove("set-cur");cards[i].setAttribute("aria-pressed","false");}
   }
 }
 function label(){var tb=document.getElementById("theme-toggle");
-  if(tb)tb.textContent=(body.getAttribute("data-theme")==="midnight"||body.getAttribute("data-theme")==="ink")?"Light mode":"Dark mode";}
+  if(tb){var t=body.getAttribute("data-theme");
+    var el=tb.querySelector(".tlabel")||tb;
+    el.textContent=(t==="ink"||t==="terminal"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
 function say(msg){if(note){note.textContent=msg;note.hidden=false;}}
 function pick(t){
   var was=saved();
@@ -3962,7 +3880,12 @@ def md_to_html(md: str) -> str:
             out.append('<ul>')
             while i < len(lines) and re.match(r'^[-*+]\s+', lines[i].strip()):
                 item = re.sub(r'^[-*+]\s+', '', lines[i].strip())
-                out.append('<li>' + _md_inline(item) + '</li>')
+                item_html = _md_inline(item)
+                # A leading date becomes a hanging timestamp column. The
+                # text is untouched; only the date gets a span.
+                item_html = re.sub(r'^(\d{1,2}[-/]\d{1,2}[-/]\d{4}),?',
+                                   lambda m: f'<span class="li-date">{m.group(0)}</span>', item_html)
+                out.append('<li>' + item_html + '</li>')
                 i += 1
             out.append('</ul>')
             continue
@@ -4105,7 +4028,6 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
             render_page(site["title"], site["tagline"], site["footer"],
         site["theme"], site["pages"], p["slug"], clean, logo_uri,
                         site.get("description", ""), site.get("custom_css", ""),
-                        site.get("star_animation", "comic"),
                         form_html=form_html, cal_cfg=cal_cfg,
                         polls_doc=load_polls(pages_dir.parent),
                         finance_html=finance_html,
@@ -4115,6 +4037,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                         timestamp=timestamp))
     nf = (NOTFOUND.replace("__CSSLINK__", css_link("/"))
           .replace("__CSS__", safe_custom_css(site.get("custom_css", "")))
+          .replace("__THEMEBOOT__", THEME_BOOT_TAG)
           .replace("__LOGO__", "/" + logo_uri)
           .replace("__NAV__", nav_html(site["pages"], "", "/"))
           .replace("__TAGLINE__", html.escape(site["tagline"]))
@@ -4123,6 +4046,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     write_text_atomic(out_dir / "404.html", nf)
     ck = (CONTACT_ACK.replace("__CSSLINK__", css_link("/"))
           .replace("__CSS__", safe_custom_css(site.get("custom_css", "")))
+          .replace("__THEMEBOOT__", THEME_BOOT_TAG)
           .replace("__LOGO__", "/" + logo_uri)
           .replace('data-theme="classic" data-default-theme="classic"',
                    f'data-theme="{site["theme"]}" data-default-theme="{site["theme"]}"'))
@@ -4216,8 +4140,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         idx = idx + "\n" + _css + "\n" + _js
         expect(len(idx) > 0, "index.html non-empty")
         expect(html.escape(site["title"]) in idx, "title present")
-        expect('data-star-animation="comic"' in idx,
-               "every generated page carries the comic star burst marker")
+        expect('class="star-badge"' in idx and "drawBurst" in idx,
+               "the home page carries the star badge and its burst")
         page_meta = render_page(site["title"], site["tagline"], site["footer"], site["theme"],
                                 [{"slug":"index", "nav":"Home", "title":"Page-specific title",
                                   "description":"Page-specific search text"}], "index", "", "x",
@@ -4227,8 +4151,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         style_test = render_page(site["title"], site["tagline"], site["footer"], site["theme"],
                                  site["pages"], "index", "", "x", site.get("description", ""),
                                  ".mobile-test{font-size:20px}")
-        expect('.mobile-test{font-size:20px}' in style_test and 'data-star-animation="comic"' in style_test,
-               "advanced CSS reaches the generated page; comic star burst is hard-coded")
+        expect('.mobile-test{font-size:20px}' in style_test and 'class="star-badge"' in style_test,
+               "advanced CSS reaches the generated page; the star link stays in the shell")
         expect("</style" not in safe_custom_css(".x{} </STYLE><script>bad()</script>"),
                "advanced CSS cannot close the site's style element")
         expect(custom_css_error("@import url(https://example.invalid/a.css);") is not None
@@ -4254,9 +4178,10 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "pages without the form never publish the marker text")
         expect("viewport" in idx and "width=device-width" in idx, "pages scale on phones (viewport meta)")
         expect("@media (max-width:" in idx, "pages reshape on small screens")
-        expect("body.has-badges .masthead{padding-top:112px}" in idx and
+        expect("@media (max-width:700px)" in idx and
+               ".star-badge,.gem-badge{display:none}" in idx and
                "flex-wrap:wrap" in idx,
-               "phone header: badges only on home, nav wraps without touching")
+               "phone header: badges drop away, nav wraps without touching")
         expect("overflow-wrap:anywhere" in idx,
                "unbreakable titles wrap on phones (no sideways cutoff)")
         expect("badgepop" in idx and "arrivefade" in idx and "comicko" in idx,
@@ -4414,8 +4339,10 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             expect("[contact form]" not in disabled_marker and "Contact text" in disabled_marker,
                    "disabling a form removes its reserved marker from the public page")
         expect("onclick" not in idx.lower(), "no event-handler attributes in built page")
-        expect('body[data-theme="parchment"]' in idx, "parchment theme CSS present")
+        expect('body[data-theme="terminal"]' in idx, "terminal theme CSS present")
         expect('body[data-theme="ink"]' in idx, "ink theme CSS present")
+        expect('body[data-theme="amber"]' in idx and 'body[data-theme="hotdog"]' in idx,
+               "amber and hotdog theme CSS present")
         if len(site["pages"]) > 1:
             for p in site["pages"]:
                 expect((tmp / f"{p['slug']}.html").is_file(), f"{p['slug']}.html built")
@@ -4519,10 +4446,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the sanitizer stamps t-big on real giant titles, idempotently")
         expect(smallp == '<p><span style="font-size:16px">x</span></p>',
                "small inline text is never inflated on phones")
-        expect("font:16px Georgia,serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule)" in CSS,
+        expect("font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule)" in CSS,
                "every form field is 16px so iPhone never auto-zooms on focus")
-        expect("font:16px Georgia,Times,serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px}" in CSS or
-               ".evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px Georgia,Times,serif" in CSS,
+        expect(".evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px var(--mono)" in CSS,
                "calendar search box is 16px on mobile too")
         expect("font:16px Georgia,serif;color:var(--ink);background" in open("scripts/build_flank.py",encoding="utf-8").read(),
                "the ledger's search input is 16px (same iOS zoom rule)")
@@ -4628,16 +4554,18 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                       ".canvas .c-green", ".canvas .c-gold")
         missing = [r for r in base_rules if r not in CSS]
         expect(not missing, f"CSS size/color rules present ({', '.join(missing) or 'all'})")
-        ink_rules = tuple(r.replace(".canvas .c", 'body[data-theme="ink"] .canvas .c')
-                          for r in base_rules if ".canvas .c-" in r and r != ".canvas .c-muted")
-        missing = [r for r in ink_rules if r not in CSS]
-        expect(not missing, f"CSS ink-theme color overrides present ({', '.join(missing) or 'all'})")
-        night_rules = tuple(r.replace(".canvas .c", 'body[data-theme="midnight"] .canvas .c')
-                            for r in base_rules if ".canvas .c-" in r and r != ".canvas .c-muted")
-        missing = [r for r in night_rules if r not in CSS]
-        expect(not missing, f"CSS midnight-theme color overrides present ({', '.join(missing) or 'all'})")
-        expect('body[data-theme="midnight"]' in CSS,
-               "midnight dark-purple palette present in CSS")
+        expect(all(v in CSS for v in ("--accent:", "--link:", "--poll-yes:", "--poll-no:")),
+               "one palette drives every text colour through CSS variables")
+        expect(all(t in CSS for t in ('body[data-theme="ink"]',
+                                     'body[data-theme="terminal"]',
+                                     'body[data-theme="amber"]',
+                                     'body[data-theme="hotdog"]')),
+               "every theme has its own palette block")
+        expect(".canvas .c-red{color:var(--accent)}" in CSS
+               and ".canvas .c-blue{color:var(--link)}" in CSS
+               and ".canvas .c-green{color:var(--poll-yes)}" in CSS
+               and ".canvas .c-gold{color:var(--gold)}" in CSS,
+               "colour classes follow the palette instead of hard-coded hex")
         # Theme toggle buttons were removed from the masthead (see commit
         # "remove theme toggle buttons"); theme is now chosen on the
         # Settings page. No toggle element is expected on built pages.
@@ -4768,7 +4696,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(".canvas table" in CSS and ".canvas img.ileft" in CSS,
                "table + image-alignment CSS present")
         star = star_html([{"slug": "a", "nav": "A"}, {"slug": "z", "nav": "Z", "hidden": True}])
-        expect('href="z.html"' in star and "Latest and greatest" in star and "Click me" in star,
+        expect('href="z.html"' in star and "Latest, and even greatest" in star and "Click me" in star,
                 "star links the hidden page with its text")
         expect(star_html([{"slug": "a", "nav": "A"}]) == "",
                 "no star without a hidden page")
@@ -4786,14 +4714,13 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         # logo -> home, calendar on events, simplified products + deep page.
         expect('class="logolink" href="index.html"' in idx,
                "clicking the logo returns to the main page")
-        expect("Arial Black" in idx and "#fffdf7" in idx and ".gem-badge" in idx,
-               "star and feedback badges render in the comic black-and-white style")
-        expect(".star-badge::before,.star-badge::after{content:\"\";position:absolute;"
-               "clip-path:polygon" in CSS,
-               "comic star outline comes from layered pseudos (clip-path-safe)")
-        anim = site.get("star_animation", "comic")
-        expect(anim in STAR_ANIMATIONS and ('data-star-animation="' + anim + '"') in idx,
-               "star animation is a known mode and the pages carry it")
+        expect(".star-badge" in idx and ".gem-badge" in idx
+               and "box-shadow:3px 3px 0 var(--ink)" in CSS,
+               "star and feedback badges render as flat mono stamps")
+        expect(".star-badge::before,.star-badge::after{content:none}" in CSS,
+               "badge stamps are plain boxes, no layered clip-path outline")
+        expect('data-star-animation' not in idx,
+               "the dead star-animation switch is gone from the pages")
         expect("comicko" in idx and "comicflash" in idx,
                "comic burst draws an ink starburst; no portal/fade branches left behind")
         # No mode-switching left in the JS. SVG attribute fill='none' is fine.
@@ -4817,8 +4744,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "a refused note gets an explicit error panel")
         expect("America/New_York" in cf and "Eastern" in cf,
                "sent_at is stamped in clearly-labeled Eastern time")
-        expect('body[data-theme="midnight"] .contactform input[type=text]' in cf,
-               "dark mode gives the form fields a visible background")
+        expect(".contactform{max-width:620px;margin:26px auto 0;padding:20px 22px;border:1px solid var(--rule);border-radius:0;background:var(--paper2)}" in cf
+               and '--paper2:#181a17' in cf,
+               "the form follows the active theme palette, dark themes included")
         expect(".cf-status[hidden]{display:none}" in CSS and ".cf-done[hidden]" in CSS and ".cf-error[hidden]" in CSS,
                "the status line and panels stay hidden until used")
         evc = ((tmp / "events.html").read_text(encoding="utf-8") if (tmp / "events.html").is_file() else "") + "\n" + _css
@@ -4918,7 +4846,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             expect('data-theme' not in flank_html,
                    "ledger keeps its own look (no theme overrides)")
         if "sitenav" in idx:
-            nav_block = idx.split('<nav class="sitenav">')[1].split("</nav>")[0]
+            nav_block = idx.split('<nav class="sitenav" aria-label="Main">')[1].split("</nav>")[0]
             expect("flank" not in nav_block,
                    "ledger stays out of the nav (unlisted page)")
             expect("promotional" not in nav_block,
@@ -5064,13 +4992,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                and "<h1>Contact</h1>" in (tmp / "contact.html").read_text(encoding="utf-8"),
                "a page with no heading of its own gets its name as a real h1")
         home_html = (tmp / "index.html").read_text(encoding="utf-8")
-        expect('class="star-badge"' in home_html and 'class="gem-badge"' in home_html
-               and 'class="has-badges"' in home_html,
+        expect('class="star-badge"' in home_html and 'class="gem-badge"' in home_html,
                "the star and gem badges live on the home page")
         products_html = (tmp / "products.html").read_text(encoding="utf-8")
-        expect("star-badge" not in products_html and "gem-badge" not in products_html
-               and "has-badges" not in products_html,
-               "subpages carry no badges and no reserved top space for them")
+        expect("star-badge" not in products_html and "gem-badge" not in products_html,
+               "subpages carry no badges")
         expect(products_html.count('class="gh-repo"') == 3
                and 'data-gh-repo="bearjhartjen/Lamoka1-half"' in products_html
                and 'data-gh-repo="bearjhartjen/Lamoka1-DEV-Brain"' in products_html
@@ -5082,7 +5008,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the home page ends with the website's own repository strip")
         expect("[github-stats:" not in home_html,
                "the GitHub strip marker never leaks onto the home page")
-        expect('<button type="button" class="themetoggle" id="theme-toggle">' in home_html,
+        expect('<button type="button" class="footrow themetoggle" id="theme-toggle">' in home_html,
                "the footer theme button is wired for site.js")
         _poll_markup, _poll_js = place_polls(
             "<p>[poll list]</p>",
@@ -5143,9 +5069,9 @@ process.stdout.write(JSON.stringify(out));
         expect(all(f'data-default-theme="{site["theme"]}"' in f.read_text(encoding="utf-8")
                    for f in built_pages),
                "every built page carries data-default-theme matching the site theme")
-        expect('"ink"' in _js and '"midnight"' in _js
+        expect('"ink"' in _js and '"terminal"' in _js and '"amber"' in _js
                and "body.dataset.defaultTheme || body.dataset.theme" in _js,
-               "the site script treats ink and midnight as dark and reads data-default-theme")
+               "the site script knows the dark themes and reads data-default-theme")
         _san = sanitize_poll({"title": "T", "question": "old question", "form_height": 500})
         expect("question" not in _san and _san["form_height"] == 500,
                "sanitize_poll drops question and keeps a valid form_height")
@@ -5181,23 +5107,24 @@ process.stdout.write(JSON.stringify(out));
                in products_html
                and "micro SD card connectivity" in products_html,
                "the U-till explanation is present")
-        expect("<u>U-till</u>" in products_html
-               and "<u>The U-till</u>" not in products_html,
+        expect('<h2 class="display">U-till</h2>' in products_html
+               and '<h2 class="display">The U-till</h2>' not in products_html,
                "the U-till heading is just U-till")
-        expect(products_html.find("<u>U-till</u>") != -1
-               and products_html.find("<u>U-till</u>") < products_html.find("<u>The Lamoka1/2</u>"),
+        expect(products_html.find('<h2 class="display">U-till</h2>') != -1
+               and products_html.find('<h2 class="display">U-till</h2>')
+               < products_html.find('<h2 class="display">The Lamoka1/2</h2>'),
                "U-till is featured at the top of the products page")
         expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
                and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,
                "the DEV-Brain Order now button survives exactly once, unchanged")
         latest_html = (tmp / "latest.html").read_text(encoding="utf-8")
         expect(page_source_path(pages_dir, "latest").suffix == ".md"
-               and "<h1 class=\"t-giant\">Latest and greatest</h1>" in latest_html
+               and "<h1 class=\"t-giant\">Latest, and even greatest</h1>" in latest_html
                and "<h2>Headline of the group</h2>" in latest_html,
                "the news page is authored as markdown and keeps its hand-shaped heading/card")
-        expect("<li>11-28-2026, We are still working on getting the Lamoka1/2" in latest_html
-               and "<li>10-28-2026, We are currently working on fully cancelling" in latest_html,
-               "the news list renders as a real list with every item intact")
+        expect('<span class="li-date">11-28-2026,</span> We are still working on getting the Lamoka1/2' in latest_html
+               and '<span class="li-date">10-28-2026,</span> We are currently working on fully cancelling' in latest_html,
+               "the news list renders as a real dated list with every item intact")
         expect("##" not in latest_html and "<li>- " not in latest_html,
                "no raw markdown markers leak into the built news page")
         principles_html = (tmp / "principles.html").read_text(encoding="utf-8")

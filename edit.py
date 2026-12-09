@@ -822,12 +822,13 @@ __CSS__
   <label>Search description<textarea id="in-description" maxlength="300" placeholder="A short description shown in search and link previews"></textarea></label>
   <label>Footer line<input id="in-footer"></label>
   <label>Theme<select id="in-theme">
-    <option value="classic">Classic</option>
-    <option value="parchment">Parchment</option>
-    <option value="ink">Ink</option>
-    <option value="midnight">Midnight</option>
+    <option value="classic">Classic White</option>
+    <option value="ink">Classic Black</option>
+    <option value="terminal">Terminal</option>
+    <option value="amber">Amber</option>
+    <option value="hotdog">Hotdog Stand</option>
   </select></label>
-  <p class="side-help">Star burst: the comic ink-and-paper look is hardcoded. There is no toggle, by design — it is the house style.</p>
+  <p class="side-help">Star burst: the comic ink-and-paper look is part of the house style. There is no toggle, by design.</p>
   <div class="row"><button id="btn-logo">Logo…</button></div>
   <details class="advanced-site">
     <summary>Advanced design</summary>
@@ -4748,7 +4749,6 @@ initEditor();
     page = page.replace("__TITLE_ESC__", html.escape(site["title"]))
     page = page.replace("__TAGLINE_ESC__", html.escape(site["tagline"]))
     page = page.replace("__THEME__", site["theme"])
-    page = page.replace("__STAR_ANIMATION__", site_build.STAR_ANIMATION_DEFAULT)
     page = page.replace("__BODY__", canvas_body)
     page = page.replace("__FORMPREVIEW__", "")
     page = page.replace("__FORM_JSON__", json.dumps(form_cfg, ensure_ascii=False).replace("<", "\\u003c"))
@@ -4986,10 +4986,6 @@ class Handler(BaseHTTPRequestHandler):
         if css_error:
             return self._json(400, {"error": css_error})
         site["custom_css"] = site_build.safe_custom_css(custom_css)
-        # The star burst is locked to the comic style - there is no user
-        # toggle by design. Force the key on every save so any stale tab
-        # or external editor cannot drift it back to portal.
-        site["star_animation"] = site_build.STAR_ANIMATION_DEFAULT
         site["footer"] = str(doc.get("footer", ""))[:500]
         if str(doc.get("theme", "")) in site_build.THEMES:
             site["theme"] = str(doc.get("theme"))
@@ -5133,7 +5129,6 @@ class Handler(BaseHTTPRequestHandler):
                 if css_error:
                     return self._json(400, {"error": css_error})
                 site["custom_css"] = site_build.safe_custom_css(custom_css)
-                site["star_animation"] = site_build.STAR_ANIMATION_DEFAULT
                 site["footer"] = str(doc.get("footer", ""))[:500]
                 if str(doc.get("theme", "")) in site_build.THEMES:
                     site["theme"] = str(doc.get("theme"))

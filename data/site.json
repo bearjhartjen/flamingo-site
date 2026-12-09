@@ -3,7 +3,6 @@
   "tagline": "Flamingo & Cactus Group",
   "footer": "",
   "theme": "classic",
-  "star_animation": "comic",
   "description": "The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.",
   "custom_css": "",
   "giscus": {
@@ -48,7 +47,7 @@
     {
       "slug": "latest",
       "nav": "Latest",
-      "title": "Latest and greatest | Flamingo & Cactus",
+      "title": "Latest, and even greatest | Flamingo & Cactus",
       "description": "News and progress on the Lamoka1/2 and the rest of the Flamingo & Cactus work.",
       "heading": "",
       "hidden": true,
@@ -107,7 +106,7 @@
       "slug": "quotes",
       "nav": "Quotes",
       "title": "Quotes | Flamingo & Cactus",
-      "description": "",
+      "description": "The receipts behind The Flank ledger, one PDF per transaction.",
       "heading": "",
       "hidden": true
     }

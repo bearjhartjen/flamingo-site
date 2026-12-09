@@ -7,6 +7,12 @@ This repository contains the source and generated output for https://flamingoand
 - Edit `data/`, `scripts/`, and repo docs as needed.
 - Do not hand-edit generated files in `site/`. `site/` is produced by the builder.
 
+## Design system
+
+The site's look, tokens, components and the instructions for adding a page
+or section live in `STYLE.md`. Change the shared stylesheet in
+`scripts/build.py` (the `CSS` constant), never a generated file in `site/`.
+
 ## Content model
 
 Page content is stored in `data/pages/`, exactly one file per page slug:

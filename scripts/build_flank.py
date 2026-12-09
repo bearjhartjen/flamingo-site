@@ -529,7 +529,7 @@ __CSS__
   </div>
   <p class="chartfallback" id="chartfallback" hidden>Charts could not load. The ledger table below has every transaction.</p>
   <p class="note"><b>Note:</b> these charts track <b>US dollar holdings</b> only. The silver holdings
-  (<span id="note-silver">200g, 2.6oz</span>) are a physical reserve held separately &mdash; not
+  (<span id="note-silver">__SILVER__</span>) are a physical reserve held separately &mdash; not
   included in the plotted lines, the moving average, or the totals above. An approximate
   dollar value at the live spot price is shown under Silver Holdings for reference.</p>
   <p class="caption">
@@ -1640,9 +1640,11 @@ def build(data_path: Path, logo_path: Path, out_dir: Path):
     privcount = sum(1 for r in filled if r["private"])
     print(f"private transactions: {privcount} of {len(filled)}")
 
+    silver = (filled[-1].get("silver") or "none on record")
+    silver = silver.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     index_html = render(
         INDEX, CSS=CSS, DATA=data_json, LOGO=logo_uri, COUNT=str(len(filled)),
-        PRIVCOUNT=str(privcount), ENCSALT=fc.SALT_B64,
+        PRIVCOUNT=str(privcount), ENCSALT=fc.SALT_B64, SILVER=silver,
     )
     (out_dir / "index.html").write_text(index_html, encoding="utf-8")
     print("wrote", out_dir / "index.html", f"{(out_dir / 'index.html').stat().st_size // 1024} KiB")
