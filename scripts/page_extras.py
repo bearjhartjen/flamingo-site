@@ -681,8 +681,8 @@ def inject_blocks(body: str, slug: str, finance_html: str = "",
                   giscus_html: str = "") -> str:
     """Swap the editable markers for generated blocks.
 
-    Markers are plain text in data/pages/*.html, so the owner can move them
-    in the builder. If a page loses its marker but is still the page that
+    Markers are plain text in data/pages/*.{md,html}, so the owner can move
+    them in the builder. If a page loses its marker but is still the page that
     owns a generated block, the block is appended rather than silently
     dropped.
     """

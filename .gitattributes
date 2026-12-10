@@ -3,8 +3,9 @@
 #
 #   - Code (primary): edit.py (the builder/editor server) + scripts/*.py
 #     (build.py renders the site; flank ledger tooling in scripts/).
-#   - Source content: data/pages/*.html — the pages the builder renders
-#     FROM, edited via the builder. Real authored HTML, counted as HTML.
+#   - Source content: data/pages/*.md — Markdown, the primary editable
+#     source the builder renders FROM. Markdown is prose and out of the
+#     language stats; an optional <slug>.html fragment is also supported.
 #   - Generated output: site/** — the built, deployed static site. Without
 #     the generated flag below, the repo reads as an HTML project even
 #     though every site/*.html is Python output.
@@ -19,9 +20,10 @@
 *.sh linguist-language=Shell
 
 # --- Source content ---
-# data/pages/*.html is the editable source of truth, so it needs no
-# override: HTML by extension, counted as HTML. (Markdown, JSON and YAML
-# are data/prose and out of the language stats by default.)
+# data/pages/*.md is the primary editable source of truth. Markdown is
+# data/prose, out of the language stats by default, so no override is
+# needed. An optional <slug>.html fragment is still supported for pages
+# that need hand-shaped markup.
 
 # --- Generated output: the deployed static site ---
 site/** linguist-generated=true

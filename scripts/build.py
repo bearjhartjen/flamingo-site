@@ -9,7 +9,8 @@ Stdlib only. Idempotent: same inputs produce byte-identical output.
 
 Layout:
     data/site.json      settings (title, tagline, footer, theme) + page list
-    data/pages/<slug>.html   one sanitized HTML fragment per page
+    data/pages/<slug>.md     Markdown source rendered per page
+    data/pages/<slug>.html   sanitized HTML fragment for hand-shaped markup
     data/The Flank.md   the ledger, synced from ~/Desktop/The Flank.md
     assets/logo.png     masthead logo (embedded as a data URI, like Flank)
     assets/uploads/     pictures dropped into pages (copied to site/uploads/)
@@ -5430,7 +5431,7 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-write-back", action="store_true",
-                    help="do not clean data/pages/*.html in place (CI and checks)")
+                    help="do not rewrite .html page sources in place (CI and checks)")
     args = ap.parse_args(argv)
     reject_asset_renders(ROOT / "assets")
     if args.check:

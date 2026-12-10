@@ -62,7 +62,7 @@ PRIVATE_TX = frozenset({6, 18, 22, 24, 25, 27, 30, 31, 33, 34, 36, 39, 40, 44,
 
 # Published quote PDFs, by transaction. The ledger's Notes column gets a
 # blue "Quote (PDF)" link for each one, opening the file from the site's
-# uploads directory. Keep this in step with data/pages/quotes.html.
+# uploads directory. Keep this in step with data/pages/quotes.md.
 QUOTE_PDFS = {
     1: "quote-tx-01-ebay.pdf",
     8: "quote-tx-08-ebay.pdf",

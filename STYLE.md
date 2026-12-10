@@ -174,10 +174,10 @@ tagline). To add an entry, add it to `FOOTER_LINKS` (or
 ## Components
 
 The author classes below are allowlisted by the page sanitizer, so they can
-be used directly in `data/pages/*.html` (or in Markdown that passes raw HTML
-through). Widget classes (`.gh-repo`, `.fin`, `.evcal`, `.giscus-wrap`,
-`.setpanel`, `.poll`) are generated after sanitising: use their markers
-instead, never hand-write them.
+be used directly in `data/pages/*.md` (Markdown passes raw HTML through)
+or in `data/pages/*.html` fragments. Widget classes (`.gh-repo`, `.fin`,
+`.evcal`, `.giscus-wrap`, `.setpanel`, `.poll`) are generated after
+sanitising: use their markers instead, never hand-write them.
 
 | Class | Use |
 | --- | --- |
