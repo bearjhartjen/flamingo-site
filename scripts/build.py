@@ -48,7 +48,7 @@ DEFAULT_OUT = ROOT / "site"
 # build so the domain survives rebuilds and gh-pages publishes.
 CUSTOM_DOMAIN = "flamingoandcactus.com"
 
-THEMES = ("classic", "ink", "terminal", "amber", "hotdog")
+THEMES = ("classic", "ink", "cyber", "amber", "hotdog")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 # What may be copied from assets/uploads/ to the live site. Pictures and
 # PDFs only: anything else (scripts, HTML, a stray key) stays local.
@@ -840,37 +840,37 @@ CSS = r'''  :root{
     --poll-yes:#7bc99a;
     --poll-no:#e58a96;
   }
-  body[data-theme="terminal"]{
-    --paper:#050806;
-    --paper2:#0a100b;
-    --ink:#b9ffcf;
-    --ink2:#8ee0a6;
-    --muted:#6fae82;
-    --faint:#5b8f6b;
-    --rule:#1d3a25;
-    --rule2:#142818;
-    --link:#7dffa8;
-    --gold:#d4ff6b;
-    --accent:#ff8fa3;
-    --plate:#020403;
-    --plate-ink:#b9ffcf;
-    --poll-yes:#8dffb0;
-    --poll-no:#ff8fa3;
+  body[data-theme="cyber"]{
+    --paper:#0a0e18;
+    --paper2:#121b2b;
+    --ink:#d6e4ec;
+    --ink2:#b6c7d6;
+    --muted:#95a8bc;
+    --faint:#8b9db1;
+    --rule:#22304a;
+    --rule2:#161f2e;
+    --link:#74dcf5;
+    --gold:#ffc46b;
+    --accent:#ff3d95;
+    --plate:#04060a;
+    --plate-ink:#cfe2ee;
+    --poll-yes:#5fe3b0;
+    --poll-no:#ff3d95;
   }
   body[data-theme="amber"]{
-    --paper:#0c0803;
-    --paper2:#140e05;
-    --ink:#ffd9a0;
-    --ink2:#f0bd72;
-    --muted:#b58a4d;
-    --faint:#a07a44;
-    --rule:#3a2a12;
-    --rule2:#281c0b;
+    --paper:#0f0a02;
+    --paper2:#181005;
+    --ink:#ffd166;
+    --ink2:#f4b94d;
+    --muted:#c99a4d;
+    --faint:#a67a3d;
+    --rule:#4a3010;
+    --rule2:#2e1c07;
     --link:#ffb454;
-    --gold:#ffd166;
+    --gold:#ffc855;
     --accent:#ff7a5c;
-    --plate:#060401;
-    --plate-ink:#ffd9a0;
+    --plate:#070501;
+    --plate-ink:#ffd166;
     --poll-yes:#ffcf6b;
     --poll-no:#ff7a5c;
   }
@@ -891,7 +891,7 @@ CSS = r'''  :root{
     --poll-yes:#b6ff7a;
     --poll-no:#ffb0b0;
   }
-  body[data-theme="ink"],body[data-theme="terminal"],body[data-theme="amber"],body[data-theme="hotdog"]{color-scheme:dark}
+  body[data-theme="ink"],body[data-theme="cyber"],body[data-theme="amber"],body[data-theme="hotdog"]{color-scheme:dark}
   body[data-theme="classic"]{color-scheme:light}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -927,6 +927,13 @@ CSS = r'''  :root{
   }
   .masthead a.logolink{display:inline-block;text-decoration:none;transition:opacity .15s ease}
   .masthead a.logolink:hover{opacity:.72}
+
+  /* Logo sets: the cyber masthead swaps to its own mark; Hotdog flips the
+     standard one. Both are scoped to the masthead, never the Flank ledger. */
+  .masthead .logo-cyber{display:none}
+  body[data-theme="cyber"] .masthead .logo-base{display:none}
+  body[data-theme="cyber"] .masthead .logo-cyber{display:block}
+  body[data-theme="hotdog"] .masthead img{transform:rotate(180deg)}
 
   /* ---------- menu: a ruled strip, items separated by slashes ---------- */
   nav.sitenav{
@@ -1145,6 +1152,9 @@ CSS = r'''  :root{
   .canvas .giscus-wrap.is-fallback .giscus{display:none}
   .canvas .giscus{min-height:160px}
   .canvas .giscus-loading{margin:0;padding:58px 12px;text-align:center;font:12px var(--mono);color:var(--muted)}
+  .canvas .giscus-loading img.giscus-pixel{display:block;margin:0 auto 10px;width:56px;height:56px;image-rendering:crisp-edges;image-rendering:pixelated;animation:giscus-bob 1.6s steps(2,end) infinite}
+  @keyframes giscus-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @media (prefers-reduced-motion:reduce){.canvas .giscus-loading img.giscus-pixel{animation:none}}
   .canvas .giscus-wrap.is-ready .giscus-loading,.canvas .giscus-wrap.is-fallback .giscus-loading{display:none}
   .canvas .giscus-wrap.is-ready .giscus[hidden]{display:block}
   .canvas .giscus-frame{width:100%;border:0}
@@ -1386,6 +1396,52 @@ CSS = r'''  :root{
   .sitefoot .footbottom a{color:inherit;text-decoration:none;font-size:15px;line-height:1;padding:2px 6px}
   .sitefoot .footbottom a:hover{text-decoration:underline}
 
+  /* Cyber and Amber: flat paper, no dotted grain. */
+  body[data-theme="cyber"],body[data-theme="amber"]{background-image:none}
+  /* Cyber: the section marker is a two-tone slash pair. */
+  body[data-theme="cyber"] .canvas h2::before{content:"// ";background:linear-gradient(90deg,var(--accent) 0 33.4%,var(--poll-yes) 33.4% 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* Cyber: perspective grid under the footer plate. */
+  body[data-theme="cyber"] .sitefoot{position:relative;overflow:hidden}
+  body[data-theme="cyber"] .sitefoot::before{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:clamp(120px,20vw,220px);
+    z-index:0;pointer-events:none;opacity:.5;
+    background:
+      repeating-linear-gradient(to right,color-mix(in srgb,var(--link) 24%,transparent) 0 1px,transparent 1px 46px),
+      repeating-linear-gradient(to bottom,color-mix(in srgb,var(--link) 24%,transparent) 0 1px,transparent 1px 28px);
+    transform:perspective(340px) rotateX(58deg);
+    transform-origin:bottom center;
+    -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 85%);
+    mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 85%);
+  }
+  body[data-theme="cyber"] .sitefoot .footinner{position:relative;z-index:1}
+  @media (max-width:700px){
+    body[data-theme="cyber"] .sitefoot::before{height:120px;opacity:.4}
+  }
+  /* Amber: a faint band of public-domain flame ornaments, slowly shifting.
+     Source: ATF flame ornament, Twentieth Century Ornament (1923), PD. */
+  body[data-theme="amber"]{--flame-tile:1600px;--flame-h:192px}
+  body[data-theme="amber"] .sitefoot{position:relative;overflow:hidden}
+  body[data-theme="amber"] .sitefoot::before,
+  body[data-theme="amber"] .sitefoot::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none;z-index:0;
+    height:var(--flame-h);
+    background-image:url(amber-flames.png);background-repeat:repeat-x;
+    background-position:0 100%;background-size:var(--flame-tile) var(--flame-h);
+  }
+  body[data-theme="amber"] .sitefoot::before,
+  body[data-theme="amber"] .sitefoot::after{transform-origin:bottom center}
+  body[data-theme="amber"] .sitefoot::before{opacity:.14;animation:amber-flames 240s linear infinite,amber-breathe 9s ease-in-out infinite alternate,amber-glow 13s ease-in-out infinite}
+  body[data-theme="amber"] .sitefoot::after{opacity:.08;height:calc(var(--flame-h) * .7);background-size:calc(var(--flame-tile) * .7) calc(var(--flame-h) * .7);animation:amber-flames-rev 360s linear infinite,amber-breathe 13s ease-in-out infinite alternate-reverse,amber-glow2 17s ease-in-out infinite}
+  @keyframes amber-flames{from{background-position-x:0}to{background-position-x:calc(-1 * var(--flame-tile))}}
+  @keyframes amber-flames-rev{from{background-position-x:0}to{background-position-x:var(--flame-tile)}}
+  @keyframes amber-breathe{from{transform:scaleY(1)}to{transform:scaleY(1.09)}}
+  @keyframes amber-glow{0%,100%{opacity:.12}50%{opacity:.18}}
+  @keyframes amber-glow2{0%,100%{opacity:.07}50%{opacity:.12}}
+  body[data-theme="amber"] .sitefoot .footinner{position:relative;z-index:1}
+  @media (max-width:700px){
+    body[data-theme="amber"]{--flame-tile:1100px;--flame-h:132px}
+  }
+
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *{transition:none!important;animation:none!important}
@@ -1447,7 +1503,7 @@ CSS = r'''  :root{
   }
   @media (max-width:380px){.canvas .fin-tiles{grid-template-columns:1fr}}
   @media print{
-    body,body[data-theme="classic"],body[data-theme="ink"],body[data-theme="terminal"],body[data-theme="amber"],body[data-theme="hotdog"]{
+    body,body[data-theme="classic"],body[data-theme="ink"],body[data-theme="cyber"],body[data-theme="amber"],body[data-theme="hotdog"]{
       --paper:#fff;--paper2:#fff;--ink:#000;--ink2:#000;--muted:#333;--faint:#444;
       --rule:#bbb;--rule2:#ddd;--link:#000;--accent:#000;--gold:#000;
       --plate:#fff;--plate-ink:#000;--poll-yes:#000;--poll-no:#000;
@@ -1455,6 +1511,7 @@ CSS = r'''  :root{
     .star-badge,.gem-badge,nav.sitenav,.sitefoot .themetoggle{display:none}
     .page{max-width:none;padding:0}
     body{background:#fff;background-image:none;color:#000}
+    body[data-theme="cyber"] .sitefoot::before{display:none}
     .sitefoot{background:#fff;color:#000;padding:24px 0 0}
     .sitefoot .footrow{border-color:#999}
     .sitefoot .footlinks a{font-size:1rem}
@@ -2778,10 +2835,10 @@ SITE_JS = r'''(function () {
   // The visitor's choice follows them across pages. Only the storage calls
   // are guarded (private mode can throw); any real script error reaches the
   // console instead of being swallowed.
-  var THEMES = ["classic", "ink", "terminal", "amber", "hotdog"];
+  var THEMES = ["classic", "ink", "cyber", "amber", "hotdog"];
   var body = document.body;
   var defaultTheme = body.dataset.defaultTheme || body.dataset.theme || "classic";
-  function isDark(name) { return name === "ink" || name === "terminal" || name === "amber" || name === "hotdog"; }
+  function isDark(name) { return name === "ink" || name === "cyber" || name === "amber" || name === "hotdog"; }
 
   function savedTheme() {
     try { return localStorage.getItem("fc-theme"); } catch (err) { return null; }
@@ -2794,6 +2851,7 @@ SITE_JS = r'''(function () {
   // Old theme ids from before the palette remake keep their meaning.
   if (saved === "midnight") { saved = "ink"; }
   if (saved === "parchment") { saved = "classic"; }
+  if (saved === "terminal") { saved = "cyber"; }
   if (THEMES.indexOf(saved) !== -1) {
     body.dataset.theme = saved;
   } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
@@ -3169,7 +3227,8 @@ SITE_JS = r'''(function () {
 # Tiny inline snippet: applies the saved light/dark choice before the first
 # paint so Midnight visitors never see a white flash while site.js loads.
 THEME_BOOT_TAG = ("<script>try{var t=localStorage.getItem('fc-theme');"
-                  "if(t==='classic'||t==='ink'||t==='terminal'||t==='amber'||t==='hotdog')"
+                  "if(t==='terminal')t='cyber';"
+                  "if(t==='classic'||t==='ink'||t==='cyber'||t==='amber'||t==='hotdog')"
                   "document.body.dataset.theme=t;"
                   "else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)"
                   "document.body.dataset.theme='ink'}catch(_){}</script>\n")
@@ -3355,8 +3414,11 @@ def size_images(fragment: str, sizes=None) -> str:
     return re.sub(r"<img\b[^>]*>", add, fragment)
 
 
-def write_assets(out_dir: Path, logo_path: Path) -> str:
-    """Write the shared assets; return the logo src for page markup."""
+def write_assets(out_dir: Path, logo_path: Path) -> tuple:
+    """Write the shared assets; return (logo src, cyber logo src).
+
+    The cyber logo is optional: when assets/logo-cyber.png is absent the
+    second src is empty and the masthead keeps a single image."""
     (out_dir / "assets").mkdir(parents=True, exist_ok=True)
     write_text_atomic(out_dir / "assets" / "site.css", SITE_CSS_MIN)
     write_text_atomic(out_dir / "assets" / "site.js", SITE_JS)
@@ -3376,7 +3438,22 @@ def write_assets(out_dir: Path, logo_path: Path) -> str:
     if raw[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{logo_path} is not a PNG file")
     (out_dir / "logo.png").write_bytes(raw)
-    return "logo.png?v=" + _fc_hashlib.sha256(raw).hexdigest()[:10]
+    logo_uri = "logo.png?v=" + _fc_hashlib.sha256(raw).hexdigest()[:10]
+    cyber_src = logo_path.with_name("logo-cyber.png")
+    cyber_uri = ""
+    if cyber_src.is_file():
+        cyber_raw = cyber_src.read_bytes()
+        if cyber_raw[:8] != b"\x89PNG\r\n\x1a\n":
+            raise ValueError(f"{cyber_src} is not a PNG file")
+        (out_dir / "logo-cyber.png").write_bytes(cyber_raw)
+        cyber_uri = "logo-cyber.png?v=" + _fc_hashlib.sha256(cyber_raw).hexdigest()[:10]
+    pixel_src = logo_path.with_name("pixel-logo.png")
+    if pixel_src.is_file():
+        shutil.copyfile(pixel_src, out_dir / "assets" / "pixel-logo.png")
+    amber_src = logo_path.with_name("amber-flames.png")
+    if amber_src.is_file():
+        shutil.copyfile(amber_src, out_dir / "assets" / "amber-flames.png")
+    return logo_uri, cyber_uri
 
 
 def render_page(title: str, tagline: str, footer: str, theme: str,
@@ -3389,7 +3466,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
                 giscus_html: str = "",
                 favicon_uri: str = "",
                 touch_icon_uri: str = "",
-                timestamp: str | None = None) -> str:
+                timestamp: str | None = None,
+                cyber_logo_uri: str = "") -> str:
     favicon_uri = favicon_uri or FAVICON_URI
     touch_icon_uri = touch_icon_uri or TOUCH_URI
     page_meta = next((p for p in pages if p["slug"] == slug), {})
@@ -3506,7 +3584,9 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f"{badges}"
         "\n"
         '  <div class="masthead">\n'
-        f'    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="{logo_uri}" alt="Flamingo and Cactus" width="{logo_px}" height="{logo_px}" fetchpriority="high"></a>\n'
+        f'    <a class="logolink" href="index.html" aria-label="Go to the main page"><img class="logo-base" src="{logo_uri}" alt="Flamingo and Cactus" width="{logo_px}" height="{logo_px}" fetchpriority="high">'
+        + (f'<img class="logo-cyber" src="{cyber_logo_uri}" alt="" aria-hidden="true" width="{logo_px}" height="{logo_px}" fetchpriority="high">' if cyber_logo_uri else '')
+        + '</a>\n'
         + (f"    <h1>{html.escape(masthead_title)}</h1>\n" if slug == "index"
            else f'    <p class="sitetitle">{html.escape(masthead_title)}</p>\n')
         + f"    <p class=\"tagline\">{html.escape(tagline)}</p>\n"
@@ -3620,7 +3700,7 @@ try{if(window.parent&&window.parent!==window){window.parent.postMessage("flaming
 SETTINGS_NAMES = {
     "classic": "Classic White",
     "ink": "Classic Black",
-    "terminal": "Terminal",
+    "cyber": "Cyber",
     "amber": "Amber",
     "hotdog": "Hotdog Stand",
 }
@@ -3628,17 +3708,17 @@ SETTINGS_NAMES = {
 SETTINGS_CHIPS = {
     "classic": ("#f4f2ea", "#c7c3b4", "#14140f", "#1d5c43", "#a93545"),
     "ink": ("#101110", "#33362c", "#e8e5da", "#8ccfa6", "#e58a96"),
-    "terminal": ("#050806", "#1d3a25", "#b9ffcf", "#7dffa8", "#ff8fa3"),
-    "amber": ("#0c0803", "#3a2a12", "#ffd9a0", "#ffb454", "#ff7a5c"),
+    "cyber": ("#0a0e18", "#22304a", "#d6e4ec", "#74dcf5", "#ff3d95"),
+    "amber": ("#0f0a02", "#4a3010", "#ffd166", "#ffb454", "#ffc855"),
     "hotdog": ("#8f1d17", "#d94a3d", "#ffe14d", "#7cf5c7", "#fff3b0"),
 }
 
 SETTINGS_DESCS = {
     "classic": "Paper white, ink black",
     "ink": "Ink black, paper white",
-    "terminal": "Phosphor green on black",
+    "cyber": "Neon cyan on deep space",
     "amber": "Amber glow on black",
-    "hotdog": "Mustard on ketchup, as the ancients intended",
+    "hotdog": "Mustard on ketchup, of course",
 }
 
 
@@ -3687,15 +3767,15 @@ def settings_panel_html(default_theme: str) -> str:
 SETTINGS_SCRIPT = r'''
 <script>
 (function(){
-var THEMES=["classic","ink","terminal","amber","hotdog"];
-var NAMES={classic:"Classic White",ink:"Classic Black",terminal:"Terminal",amber:"Amber",hotdog:"Hotdog Stand"};
+var THEMES=["classic","ink","cyber","amber","hotdog"];
+var NAMES={classic:"Classic White",ink:"Classic Black",cyber:"Cyber",amber:"Amber",hotdog:"Hotdog Stand"};
 var DEFAULT="__DEFAULT__";
 var body=document.body;
 var panel=document.querySelector(".setpanel");
 if(!panel)return;
 var cards=panel.querySelectorAll(".settheme");
 var note=document.getElementById("set-saved");
-function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}return THEMES.indexOf(t)>-1?t:null;}
+function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}if(t==="terminal")t="cyber";return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
 function effectiveDefault(){return prefersDark()?"ink":DEFAULT;}
 function mark(){
@@ -3709,7 +3789,7 @@ function mark(){
 function label(){var tb=document.getElementById("theme-toggle");
   if(tb){var t=body.getAttribute("data-theme");
     var el=tb.querySelector(".tlabel")||tb;
-    el.textContent=(t==="ink"||t==="terminal"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
+    el.textContent=(t==="ink"||t==="cyber"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
 function say(msg){if(note){note.textContent=msg;note.hidden=false;}}
 function pick(t){
   var was=saved();
@@ -3984,7 +4064,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     form_html = contact_form_html(load_form_config(data_path.parent))
     cal_cfg = load_calendar_config(data_path.parent)
     out_dir.mkdir(parents=True, exist_ok=True)
-    logo_uri = write_assets(out_dir, logo_path)
+    logo_uri, cyber_logo_uri = write_assets(out_dir, logo_path)
     favicon_uri = asset_uri("favicon.png", favicon_path)
     touch_uri = asset_uri("apple-touch-icon.png", DEFAULT_TOUCH_ICON)
     timestamp = commit_timestamp(data_path=data_path.parent)
@@ -4035,7 +4115,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                         giscus_html=giscus_html,
                         favicon_uri=favicon_uri,
                         touch_icon_uri=touch_uri,
-                        timestamp=timestamp))
+                        timestamp=timestamp,
+                        cyber_logo_uri=cyber_logo_uri))
     nf = (NOTFOUND.replace("__CSSLINK__", css_link("/"))
           .replace("__CSS__", safe_custom_css(site.get("custom_css", "")))
           .replace("__THEMEBOOT__", THEME_BOOT_TAG)
@@ -4134,6 +4215,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             if (tmp / "assets" / "site.js").is_file() else ""
         expect(bool(_css) and bool(_js) and (tmp / "logo.png").is_file(),
                "shared site.css, site.js and logo.png are built")
+        _cyber_logo_src = logo_path.with_name("logo-cyber.png")
+        if _cyber_logo_src.is_file():
+            expect((tmp / "logo-cyber.png").is_file(), "cyber masthead logo is copied")
+            expect('class="logo-base"' in idx and 'class="logo-cyber"' in idx,
+                   "masthead renders both logo variants")
         expect("data:image" not in idx and "assets/site.css?v=" in idx
                and "assets/site.js?v=" in idx,
                "pages link the shared assets instead of embedding them")
@@ -4340,7 +4426,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             expect("[contact form]" not in disabled_marker and "Contact text" in disabled_marker,
                    "disabling a form removes its reserved marker from the public page")
         expect("onclick" not in idx.lower(), "no event-handler attributes in built page")
-        expect('body[data-theme="terminal"]' in idx, "terminal theme CSS present")
+        expect('body[data-theme="cyber"]' in idx, "cyber theme CSS present")
+        expect('body[data-theme="hotdog"] .masthead img{transform:rotate(180deg)}' in idx,
+               "hotdog flips the masthead logo only")
+        expect('body[data-theme="cyber"] .canvas h2::before{content:"// ";' in idx,
+               "cyber section heads carry the // marker")
         expect('body[data-theme="ink"]' in idx, "ink theme CSS present")
         expect('body[data-theme="amber"]' in idx and 'body[data-theme="hotdog"]' in idx,
                "amber and hotdog theme CSS present")
@@ -4558,7 +4648,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(all(v in CSS for v in ("--accent:", "--link:", "--poll-yes:", "--poll-no:")),
                "one palette drives every text colour through CSS variables")
         expect(all(t in CSS for t in ('body[data-theme="ink"]',
-                                     'body[data-theme="terminal"]',
+                                     'body[data-theme="cyber"]',
                                      'body[data-theme="amber"]',
                                      'body[data-theme="hotdog"]')),
                "every theme has its own palette block")
@@ -4943,6 +5033,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                    "Giscus-ting carries the GitHub Discussions embed")
             expect("[giscus]" not in giscus_html,
                    "the Giscus marker never leaks onto the public page")
+            expect("giscus-pixel" in giscus_html and
+                   (tmp / "assets" / "pixel-logo.png").is_file(),
+                   "the Giscus loading state shows the pixel flamingo + cactus")
             expect('href="giscus.html"' in idx and ">Giscus-ting</a>" in idx,
                    "the Giscus-ting tab sits in the main menu, not the footer")
             expect("giscus.html" in sm, "sitemap lists the Giscus-ting page")
@@ -5070,7 +5163,7 @@ process.stdout.write(JSON.stringify(out));
         expect(all(f'data-default-theme="{site["theme"]}"' in f.read_text(encoding="utf-8")
                    for f in built_pages),
                "every built page carries data-default-theme matching the site theme")
-        expect('"ink"' in _js and '"terminal"' in _js and '"amber"' in _js
+        expect('"ink"' in _js and '"cyber"' in _js and '"amber"' in _js
                and "body.dataset.defaultTheme || body.dataset.theme" in _js,
                "the site script knows the dark themes and reads data-default-theme")
         _san = sanitize_poll({"title": "T", "question": "old question", "form_height": 500})

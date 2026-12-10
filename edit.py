@@ -824,7 +824,7 @@ __CSS__
   <label>Theme<select id="in-theme">
     <option value="classic">Classic White</option>
     <option value="ink">Classic Black</option>
-    <option value="terminal">Terminal</option>
+    <option value="cyber">Cyber</option>
     <option value="amber">Amber</option>
     <option value="hotdog">Hotdog Stand</option>
   </select></label>

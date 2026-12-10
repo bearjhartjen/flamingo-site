@@ -77,30 +77,37 @@ Defined once at the top of the `CSS` constant and consumed everywhere.
 Five themes, each a full palette. Every colour in a component comes from a
 variable, so a theme never needs per-component overrides.
 
-| Variable | Classic White | Classic Black | Terminal | Amber | Hotdog Stand |
+| Variable | Classic White | Classic Black | Cyber | Amber | Hotdog Stand |
 | --- | --- | --- | --- | --- | --- |
-| `--paper` | `#f4f2ea` | `#101110` | `#050806` | `#0c0803` | `#e8f0f8` |
-| `--paper2` | `#eae7db` | `#181a17` | `#0a100b` | `#140e05` | `#d9e6f2` |
-| `--ink` | `#14140f` | `#e8e5da` | `#b9ffcf` | `#ffd9a0` | `#0d2a4a` |
-| `--ink2` | `#2e2d26` | `#c9c6ba` | `#8ee0a6` | `#f0bd72` | `#1e3c60` |
-| `--muted` | `#646156` | `#9c998e` | `#6fae82` | `#b58a4d` | `#46617e` |
-| `--faint` | `#666353` | `#918e83` | `#5b8f6b` | `#a07a44` | `#4d6881` |
-| `--rule` | `#c7c3b4` | `#33362c` | `#1d3a25` | `#3a2a12` | `#a9c1d8` |
-| `--rule2` | `#dedacd` | `#22251e` | `#142818` | `#281c0b` | `#c4d6e6` |
-| `--link` | `#1d5c43` | `#8ccfa6` | `#7dffa8` | `#ffb454` | `#0b4f8a` |
-| `--accent` | `#a93545` | `#e58a96` | `#ff8fa3` | `#ff7a5c` | `#b23a4a` |
-| `--gold` | `#7a5c0e` | `#c9a44a` | `#d4ff6b` | `#ffd166` | `#8a5a12` |
-| `--plate` | `#14140f` | `#080908` | `#020403` | `#060401` | `#0d2a4a` |
-| `--plate-ink` | `#f4f2ea` | `#e8e5da` | `#b9ffcf` | `#ffd9a0` | `#e8f0f8` |
+| `--paper` | `#f4f2ea` | `#101110` | `#0a0e18` | `#0f0a02` | `#e8f0f8` |
+| `--paper2` | `#eae7db` | `#181a17` | `#121b2b` | `#181005` | `#d9e6f2` |
+| `--ink` | `#14140f` | `#e8e5da` | `#d6e4ec` | `#ffd166` | `#0d2a4a` |
+| `--ink2` | `#2e2d26` | `#c9c6ba` | `#b6c7d6` | `#f4b94d` | `#1e3c60` |
+| `--muted` | `#646156` | `#9c998e` | `#95a8bc` | `#c99a4d` | `#46617e` |
+| `--faint` | `#666353` | `#918e83` | `#8b9db1` | `#a67a3d` | `#4d6881` |
+| `--rule` | `#c7c3b4` | `#33362c` | `#22304a` | `#4a3010` | `#a9c1d8` |
+| `--rule2` | `#dedacd` | `#22251e` | `#161f2e` | `#2e1c07` | `#c4d6e6` |
+| `--link` | `#1d5c43` | `#8ccfa6` | `#74dcf5` | `#ffb454` | `#0b4f8a` |
+| `--accent` | `#a93545` | `#e58a96` | `#ff3d95` | `#ff7a5c` | `#b23a4a` |
+| `--gold` | `#7a5c0e` | `#c9a44a` | `#ffc46b` | `#ffc855` | `#8a5a12` |
+| `--plate` | `#14140f` | `#080908` | `#04060a` | `#070501` | `#0d2a4a` |
+| `--plate-ink` | `#f4f2ea` | `#e8e5da` | `#cfe2ee` | `#ffd166` | `#e8f0f8` |
 
 `--poll-no` equals `--accent` in all five themes; `--poll-yes` is tuned per
 theme (it equals `--link` only in Classic White). Themes are selected with
 `<body data-theme="...">`; `data-default-theme` records the site default.
 The saved choice lives in `localStorage` under `fc-theme`. The five ids are
-`classic`, `ink`, `terminal`, `amber`, `hotdog`. `data-page="<slug>"` on
-the body is the hook for page-specific styling (the home cover and the
-News log use it).
+`classic`, `ink`, `cyber`, `amber`, `hotdog`. The old id `terminal` still
+resolves to `cyber`, so a saved preference survives the rename.
+`data-page="<slug>"` on the body is the hook for page-specific styling
+(the home cover and the News log use it).
 The Flank ledger deliberately ignores all of this and keeps its own look.
+
+Cyber and Amber add a few static, theme-scoped finishing effects (dot-matrix
+ground, scanlines, a top bloom, HUD corner brackets, hover glow, a masked
+footer grid; Amber gets a faint scanline and heading glow). They are all
+turned off for print and cut back for reduced motion, high contrast and
+phone widths; none touch body copy or add animation.
 
 ### Rules, radii, spacing
 
@@ -280,7 +287,9 @@ Two sources, never mixed:
 
 The logo and icons are copied from `Flamingoncactuslogo/assets/` into
 `flamingo-site/assets/` (same bytes); the site embeds the local copy and
-the Flank ledger embeds `logo-flank.png` as a data URI.
+the Flank ledger embeds `logo-flank.png` as a data URI. The Cyber theme also
+ships `assets/logo-cyber.png`, copied to `site/logo-cyber.png`; it is only
+shown in the masthead under Cyber (Hotdog flips the standard logo instead).
 
 The standalone order guide (`data/lamoka1-dev-brain-order.html`) keeps its
 step screenshots as `assets/uploads/order-step-NN.jpg` and references them
@@ -303,8 +312,8 @@ as `uploads/...`: the page itself is a few KB and the pictures load lazily.
 
 ## Themes
 
-Five themes ship: Classic White, Classic Black, Terminal, Amber,
-Hotdog Stand (`classic`, `ink`, `terminal`, `amber`, `hotdog`). To add or
+Five themes ship: Classic White, Classic Black, Cyber, Amber,
+Hotdog Stand (`classic`, `ink`, `cyber`, `amber`, `hotdog`). To add or
 change one, update all of these together:
 
 - `THEMES` in `build.py`

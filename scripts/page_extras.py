@@ -298,7 +298,7 @@ FINANCE_JS = r'''/* Flamingo & Cactus -- Financials at a glance.
   }
   function dark() {
     var theme = document.body.dataset.theme;
-    return theme === "ink" || theme === "terminal" || theme === "amber" || theme === "hotdog";
+    return theme === "ink" || theme === "cyber" || theme === "amber" || theme === "hotdog";
   }
   function palette() {
     var night = dark();
@@ -545,7 +545,7 @@ def repo_stats_html(repo: str, kicker: str = "Open source") -> str:
 # ---------------------------------------------------------------------------
 _GISCUS_TEMPLATE = r'''<div class="giscus-wrap" id="giscus-wrap">
   <div class="giscus" id="giscus-host" hidden></div>
-  <p class="giscus-loading" id="giscus-loading">Loading the forum&hellip;</p>
+  <p class="giscus-loading" id="giscus-loading"><img class="giscus-pixel" src="assets/pixel-logo.png" alt="" aria-hidden="true" width="56" height="56">Loading the forum&hellip;</p>
   <p class="giscus-fallback" id="giscus-fallback" hidden>The forum could not load here. <a href="__DISCUSSIONS__" target="_blank" rel="noopener">Open Giscus-ting on GitHub</a>.</p>
   <noscript><p class="giscus-fallback">JavaScript is off, so the embedded forum cannot load. <a href="__DISCUSSIONS__" target="_blank" rel="noopener">Open Giscus-ting on GitHub</a>.</p></noscript>
 </div>
@@ -560,7 +560,7 @@ _GISCUS_TEMPLATE = r'''<div class="giscus-wrap" id="giscus-wrap">
   if (!host || !cfg) { return; }
   function frameTheme() {
     var t = document.body.dataset.theme;
-    return (t === "ink" || t === "terminal" || t === "amber" || t === "hotdog") ? "dark" : "light";
+    return (t === "ink" || t === "cyber" || t === "amber" || t === "hotdog") ? "dark" : "light";
   }
   var current = frameTheme();
   var loaded = false;
