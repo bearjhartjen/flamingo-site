@@ -747,7 +747,14 @@ class _Sanitize(HTMLParser):
                 # wheel-picked colour and numeric size survive together as
                 # one validated inline style: colour first, then font-size
                 extra += _style_attr(ad.get("style", ""))
-            self.out.append(f"<{tag}{extra}>")
+            # Heading/paragraph anchors (e.g. products.html#u-till) survive
+            # only as validated slugs, so a deep link can address a segment.
+            cid = ad.get("id", "")
+            id_attr = (f' id="{cid}"'
+                       if tag in ("h1", "h2", "h3", "h4", "h5", "h6", "p")
+                       and re.fullmatch(r"[a-z][a-z0-9-]{0,39}", cid)
+                       else "")
+            self.out.append(f"<{tag}{id_attr}{extra}>")
         if tag != "span":
             self.open.append(tag)
             self.source_stack.append(orig)
@@ -3908,7 +3915,7 @@ def md_to_html(md: str) -> str:
             para.clear()
 
     def is_html_block_start(s):
-        return bool(re.match(r'\s*<(?:p|h[1-6]|div|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|hr|img|section|article|header|footer|nav|figure|figcaption|pre|form|iframe)(\s|>|/>)', s, re.I))
+        return bool(re.match(r'\s*</?(?:p|h[1-6]|div|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|hr|img|section|article|header|footer|nav|figure|figcaption|pre|form|iframe)(\s|>|/>)', s, re.I))
 
     while i < len(lines):
         line = lines[i]
@@ -5328,13 +5335,16 @@ process.stdout.write(JSON.stringify(out));
                in products_html
                and "micro SD card connectivity" in products_html,
                "the U-till explanation is present")
-        expect('<h2 class="display">U-till</h2>' in products_html
+        expect('<h2 id="u-till" class="display">U-till</h2>' in products_html
                and '<h2 class="display">The U-till</h2>' not in products_html,
                "the U-till heading is just U-till")
-        expect(products_html.find('<h2 class="display">U-till</h2>') != -1
-               and products_html.find('<h2 class="display">U-till</h2>')
-               < products_html.find('<h2 class="display">The Lamoka1/2</h2>'),
+        expect(products_html.find('<h2 id="u-till" class="display">U-till</h2>') != -1
+               and products_html.find('<h2 id="u-till" class="display">U-till</h2>')
+               < products_html.find('<h2 id="lamoka1-2" class="display">The Lamoka1/2</h2>'),
                "U-till is featured at the top of the products page")
+        expect(all(f'id="{anchor}"' in products_html
+                   for anchor in ("u-till", "lamoka1-2", "lamoka1-dev-brain")),
+               "each product segment is addressable by its own anchor")
         expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
                and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,
                "the DEV-Brain Order now button survives exactly once, unchanged")
