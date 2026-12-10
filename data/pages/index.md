@@ -1,5 +1,5 @@
 <div class="card">
-<h2>Welcome to our open nexus</h2>
+<h2>Welcome to our open {{NEXUS}}</h2>
 <p>This website is dedicated to all things Flamingo &amp; Cactus.</p>
 </div>
 

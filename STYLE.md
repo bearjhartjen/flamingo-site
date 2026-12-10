@@ -226,6 +226,7 @@ calendar and polls). The builder expands them during render:
 | `[github-stats: owner/repo]` or `[github-stats: owner/repo\|Kicker]` | Live GitHub repository strip |
 | `[flank-finance]` | Financial summary and chart |
 | `[giscus]` | The GitHub Discussions forum |
+| `{{NEXUS}}` | today's approved word from data/words.txt (rotates by ET date) |
 
 Markers never leak into the output; a page without the matching feature
 gets the marker stripped.

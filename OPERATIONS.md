@@ -19,6 +19,7 @@ Page content is stored in `data/pages/`, exactly one file per page slug:
 
 - `data/pages/<slug>.md` — Markdown source for page text/content.
 - `data/pages/<slug>.html` — HTML fragment source for pages that need hand-shaped markup.
+- Daily word list: data/words.txt (approved words, one per line; {{NEXUS}} picks today's).
 
 The build fails loudly if a slug has both `<slug>.md` and `<slug>.html`, so an
 edit can never be silently ignored in favour of the other file.
@@ -42,7 +43,7 @@ Build behavior:
 - HTML sources are sanitized; on normal builds the builder may write sanitized
   HTML back to `.html` source files. `.md` sources are never overwritten.
 - Builder placeholders (for example `[contact form]`, `[event calendar]`,
-  `[github-stats:...]`) are expanded during build.
+  `[github-stats:...]`, `{{NEXUS}}`) are expanded during build.
 - `--check` builds the whole site to a temp directory and asserts the important
   content survived (including the DEV-Brain order button), so a broken Markdown
   edit cannot publish silently.

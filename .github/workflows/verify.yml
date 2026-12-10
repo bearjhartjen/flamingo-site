@@ -31,6 +31,8 @@ jobs:
           test -f "data/site.json"
           test -s "data/site.json"
           test -f "data/pages/index.md" || test -f "data/pages/index.html"
+          test -f "data/words.txt"
+          test -s "data/words.txt"
 
       - name: Build site
         run: |
