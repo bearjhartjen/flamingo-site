@@ -20,14 +20,14 @@
 <meta property="og:image" content="https://flamingoandcactus.com/apple-touch-icon.png?v=392d9156d4">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/settings.html#webpage","url":"https://flamingoandcactus.com/settings.html","name":"Settings | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-09"}]}</script>
-<link rel="stylesheet" href="assets/site.css?v=17c27464ee">
+<link rel="stylesheet" href="assets/site.css?v=41b9531476">
 </head>
 <body data-theme="classic" data-default-theme="classic" data-page="settings">
-<script>try{var t=localStorage.getItem('fc-theme');if(t==='classic'||t==='ink'||t==='terminal'||t==='amber'||t==='hotdog')document.body.dataset.theme=t;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.body.dataset.theme='ink'}catch(_){}</script>
+<script>try{var t=localStorage.getItem('fc-theme');if(t==='terminal')t='cyber';if(t==='classic'||t==='ink'||t==='cyber'||t==='amber'||t==='hotdog')document.body.dataset.theme=t;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.body.dataset.theme='ink'}catch(_){}</script>
 <div class="page" id="top">
 
   <div class="masthead">
-    <a class="logolink" href="index.html" aria-label="Go to the main page"><img src="logo.png?v=0bd706c924" alt="Flamingo and Cactus" width="84" height="84" fetchpriority="high"></a>
+    <a class="logolink" href="index.html" aria-label="Go to the main page"><img class="logo-base" src="logo.png?v=0bd706c924" alt="Flamingo and Cactus" width="84" height="84" fetchpriority="high"><img class="logo-cyber" src="logo-cyber.png?v=2788bcdc8c" alt="" aria-hidden="true" width="84" height="84" fetchpriority="high"></a>
     <p class="sitetitle">Flamingo &amp; Cactus</p>
     <p class="tagline">Flamingo &amp; Cactus Group</p>
 </div>
@@ -59,20 +59,20 @@
   <span class="setname">Classic Black</span>
   <span class="setdesc">Ink black, paper white</span>
 </button>
-<button type="button" class="settheme" data-theme-choice="terminal">
-  <span class="setchip" style="background:#050806;border-color:#1d3a25"><span class="setchip-dot" style="left:7px;top:7px;background:#b9ffcf"></span><span class="setchip-dot" style="left:24px;top:15px;background:#7dffa8"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ff8fa3"></span></span>
-  <span class="setname">Terminal</span>
-  <span class="setdesc">Phosphor green on black</span>
+<button type="button" class="settheme" data-theme-choice="cyber">
+  <span class="setchip" style="background:#0a0e18;border-color:#22304a"><span class="setchip-dot" style="left:7px;top:7px;background:#d6e4ec"></span><span class="setchip-dot" style="left:24px;top:15px;background:#74dcf5"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ff3d95"></span></span>
+  <span class="setname">Cyber</span>
+  <span class="setdesc">Neon cyan on deep space</span>
 </button>
 <button type="button" class="settheme" data-theme-choice="amber">
-  <span class="setchip" style="background:#0c0803;border-color:#3a2a12"><span class="setchip-dot" style="left:7px;top:7px;background:#ffd9a0"></span><span class="setchip-dot" style="left:24px;top:15px;background:#ffb454"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ff7a5c"></span></span>
+  <span class="setchip" style="background:#0f0a02;border-color:#4a3010"><span class="setchip-dot" style="left:7px;top:7px;background:#ffd166"></span><span class="setchip-dot" style="left:24px;top:15px;background:#ffb454"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#ffc855"></span></span>
   <span class="setname">Amber</span>
   <span class="setdesc">Amber glow on black</span>
 </button>
 <button type="button" class="settheme" data-theme-choice="hotdog">
   <span class="setchip" style="background:#8f1d17;border-color:#d94a3d"><span class="setchip-dot" style="left:7px;top:7px;background:#ffe14d"></span><span class="setchip-dot" style="left:24px;top:15px;background:#7cf5c7"></span><span class="setchip-dot" style="right:7px;bottom:7px;background:#fff3b0"></span></span>
   <span class="setname">Hotdog Stand</span>
-  <span class="setdesc">Mustard on ketchup, as the ancients intended</span>
+  <span class="setdesc">Mustard on ketchup, of course</span>
 </button>
 <button type="button" class="settheme" data-theme-choice="">
   <span class="setchip setchip-reset">↺</span>
@@ -84,15 +84,15 @@
 </div>
 <script>
 (function(){
-var THEMES=["classic","ink","terminal","amber","hotdog"];
-var NAMES={classic:"Classic White",ink:"Classic Black",terminal:"Terminal",amber:"Amber",hotdog:"Hotdog Stand"};
+var THEMES=["classic","ink","cyber","amber","hotdog"];
+var NAMES={classic:"Classic White",ink:"Classic Black",cyber:"Cyber",amber:"Amber",hotdog:"Hotdog Stand"};
 var DEFAULT="classic";
 var body=document.body;
 var panel=document.querySelector(".setpanel");
 if(!panel)return;
 var cards=panel.querySelectorAll(".settheme");
 var note=document.getElementById("set-saved");
-function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}return THEMES.indexOf(t)>-1?t:null;}
+function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}if(t==="terminal")t="cyber";return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
 function effectiveDefault(){return prefersDark()?"ink":DEFAULT;}
 function mark(){
@@ -106,7 +106,7 @@ function mark(){
 function label(){var tb=document.getElementById("theme-toggle");
   if(tb){var t=body.getAttribute("data-theme");
     var el=tb.querySelector(".tlabel")||tb;
-    el.textContent=(t==="ink"||t==="terminal"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
+    el.textContent=(t==="ink"||t==="cyber"||t==="amber"||t==="hotdog")?"Light mode":"Dark mode";}}
 function say(msg){if(note){note.textContent=msg;note.hidden=false;}}
 function pick(t){
   var was=saved();
@@ -142,6 +142,6 @@ mark();
     <div class="footbottom"><span>Flamingo &amp; Cactus Group <span class="footsmile" aria-hidden="true">:)</span></span><a href="#top" aria-label="Back to top">&uarr;</a></div>
   </div>
 </footer>
-<script src="assets/site.js?v=17c27464ee"></script>
+<script src="assets/site.js?v=41b9531476"></script>
 </body>
 </html>

@@ -40,7 +40,7 @@
   }
   function dark() {
     var theme = document.body.dataset.theme;
-    return theme === "ink" || theme === "terminal" || theme === "amber" || theme === "hotdog";
+    return theme === "ink" || theme === "cyber" || theme === "amber" || theme === "hotdog";
   }
   function palette() {
     var night = dark();

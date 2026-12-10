@@ -5,10 +5,10 @@
   // The visitor's choice follows them across pages. Only the storage calls
   // are guarded (private mode can throw); any real script error reaches the
   // console instead of being swallowed.
-  var THEMES = ["classic", "ink", "terminal", "amber", "hotdog"];
+  var THEMES = ["classic", "ink", "cyber", "amber", "hotdog"];
   var body = document.body;
   var defaultTheme = body.dataset.defaultTheme || body.dataset.theme || "classic";
-  function isDark(name) { return name === "ink" || name === "terminal" || name === "amber" || name === "hotdog"; }
+  function isDark(name) { return name === "ink" || name === "cyber" || name === "amber" || name === "hotdog"; }
 
   function savedTheme() {
     try { return localStorage.getItem("fc-theme"); } catch (err) { return null; }
@@ -21,6 +21,7 @@
   // Old theme ids from before the palette remake keep their meaning.
   if (saved === "midnight") { saved = "ink"; }
   if (saved === "parchment") { saved = "classic"; }
+  if (saved === "terminal") { saved = "cyber"; }
   if (THEMES.indexOf(saved) !== -1) {
     body.dataset.theme = saved;
   } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
