@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           test -f "data/site.json"
           test -s "data/site.json"
-          test -f "data/pages/index.html"
+          test -f "data/pages/index.md" || test -f "data/pages/index.html"
 
       - name: Build site
         run: |
