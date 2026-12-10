@@ -128,6 +128,14 @@ class ResolveWordDayTest(unittest.TestCase):
 
     def test_invalid_env_exits(self):
         with mock.patch.dict(os.environ, {"FC_WORD_DATE": "tomorrow"}):
+            with self.assertRaises(SystemExit) as ctx:
+                build.resolve_word_day(None)
+            self.assertIn("expected YYYY-MM-DD", str(ctx.exception))
+
+    def test_empty_env_exits_like_empty_cli_date(self):
+        # A present-but-empty FC_WORD_DATE is an invalid date, not "unset":
+        # only an absent variable falls back to today in America/New_York.
+        with mock.patch.dict(os.environ, {"FC_WORD_DATE": ""}):
             with self.assertRaises(SystemExit):
                 build.resolve_word_day(None)
 

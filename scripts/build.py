@@ -1786,7 +1786,7 @@ def resolve_word_day(cli_date: str | None = None) -> datetime.date:
         value = cli_date
     else:
         value = os.environ.get("FC_WORD_DATE")
-        if not value:
+        if value is None:
             return datetime.datetime.now(ZoneInfo("America/New_York")).date()
     text = str(value)
     if not DATE_ONLY_RE.fullmatch(text):
@@ -1796,7 +1796,7 @@ def resolve_word_day(cli_date: str | None = None) -> datetime.date:
         return datetime.date.fromisoformat(text)
     except ValueError:
         raise SystemExit(
-            f"error: invalid word-rotation date {value!r}: expected YYYY-MM-DD")
+            f"error: invalid word-rotation date {value!r}: expected YYYY-MM-DD") from None
 
 
 def pick_nexus_word(words: list[str], day: datetime.date) -> str:
