@@ -37,6 +37,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
+from zoneinfo import ZoneInfo
 
 import page_extras
 
@@ -48,6 +49,12 @@ DEFAULT_FAVICON = ROOT / "assets" / "favicon.png"
 DEFAULT_TOUCH_ICON = ROOT / "assets" / "apple-touch-icon.png"
 DEFAULT_UPLOADS = ROOT / "assets" / "uploads"
 DEFAULT_OUT = ROOT / "site"
+
+# The homepage's daily word: {{NEXUS}} in a page source is replaced with the
+# approved word for the day, rotating through data/words.txt by ET date.
+DEFAULT_WORDS = ROOT / "data" / "words.txt"
+NEXUS_TOKEN = "{{NEXUS}}"
+WORD_RE = re.compile(r"[A-Za-z][A-Za-z' -]*[A-Za-z]")
 
 # Custom domain for the published site. Written to site/CNAME on every
 # build so the domain survives rebuilds and gh-pages publishes.
@@ -1732,6 +1739,74 @@ def sanitize_form_config(doc, base: dict | None = None) -> dict:
         elif key in FORM_BOOL_KEYS:
             cfg[key] = bool(val)
     return cfg
+
+
+DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def load_words(path: Path) -> list[str]:
+    """Read the approved daily words, one per line.
+
+    Blank lines and # comments are skipped; CRLF and a missing trailing
+    newline are tolerated. Each word must be a short, plain phrase and no
+    word may repeat (case-insensitively), so the rotation cannot favour one
+    word by accident. A missing or empty list stops the build loudly.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"error: cannot read word list {path}: {exc}")
+    words: list[str] = []
+    seen: set[str] = set()
+    for lineno, line in enumerate(text.split("\n"), start=1):
+        word = line.strip(" \t\r\n\v\f")
+        if not word or word.startswith("#"):
+            continue
+        if len(word) > 32:
+            raise SystemExit(
+                f"error: {path}:{lineno}: word is longer than 32 characters: {word!r}")
+        if not WORD_RE.fullmatch(word):
+            raise SystemExit(
+                f"error: {path}:{lineno}: word must be letters, spaces, "
+                f"apostrophes or hyphens: {word!r}")
+        if "  " in word:
+            raise SystemExit(f"error: {path}:{lineno}: word has double spaces: {word!r}")
+        if word.casefold() in seen:
+            raise SystemExit(f"error: {path}:{lineno}: duplicate word: {word!r}")
+        seen.add(word.casefold())
+        words.append(word)
+    if not words:
+        raise SystemExit(f"error: no words found in {path}")
+    return words
+
+
+def resolve_word_day(cli_date: str | None = None) -> datetime.date:
+    """The day whose word is shown: --date, then $FC_WORD_DATE, then today ET."""
+    if cli_date is not None:
+        value = cli_date
+    else:
+        value = os.environ.get("FC_WORD_DATE")
+        if not value:
+            return datetime.datetime.now(ZoneInfo("America/New_York")).date()
+    text = str(value)
+    if not DATE_ONLY_RE.fullmatch(text):
+        raise SystemExit(
+            f"error: invalid word-rotation date {value!r}: expected YYYY-MM-DD")
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        raise SystemExit(
+            f"error: invalid word-rotation date {value!r}: expected YYYY-MM-DD")
+
+
+def pick_nexus_word(words: list[str], day: datetime.date) -> str:
+    return words[day.toordinal() % len(words)]
+
+
+def apply_nexus_word(text: str, word: str) -> str:
+    if NEXUS_TOKEN not in text:
+        return text
+    return text.replace(NEXUS_TOKEN, word)
 
 
 def contact_form_html(cfg: dict | None = None) -> str:
@@ -4153,7 +4228,7 @@ def render_feed(site: dict, pages_dir: Path) -> str:
 
 def build(data_path: Path, pages_dir: Path, logo_path: Path,
           uploads_dir: Path, out_dir: Path, favicon_path: Path = None,
-          write_back: bool = True):
+          write_back: bool = True, word_day: datetime.date | None = None):
     """Build every page into out_dir.
 
     write_back=True lets the sanitizer write cleaned bodies back into
@@ -4161,6 +4236,9 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     never edit the sources it is verifying."""
     if favicon_path is None:
         favicon_path = logo_path
+    if word_day is None:
+        word_day = resolve_word_day()
+    nexus_word = pick_nexus_word(load_words(data_path.parent / "words.txt"), word_day)
     if uploads_dir.name == "uploads" and uploads_dir.parent.name == "assets":
         reject_asset_renders(uploads_dir.parent)
     site = load_site(data_path)
@@ -4208,9 +4286,12 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
         # source of truth and must not be overwritten by sanitized HTML.
         if write_back and src.suffix == ".html" and clean != raw:
             write_text_atomic(src, clean)
+        # The daily word is a render-time substitution only: the token stays
+        # in the source so tomorrow's build picks tomorrow's word.
+        render_body = apply_nexus_word(clean, nexus_word)
         write_text_atomic(out_dir / f"{p['slug']}.html",
             render_page(site["title"], site["tagline"], site["footer"],
-        site["theme"], site["pages"], p["slug"], clean, logo_uri,
+        site["theme"], site["pages"], p["slug"], render_body, logo_uri,
                         site.get("description", ""), site.get("custom_css", ""),
                         form_html=form_html, cal_cfg=cal_cfg,
                         polls_doc=load_polls(pages_dir.parent),
@@ -4301,11 +4382,14 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     return site
 
 
-def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, favicon_path: Path = None):
+def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, favicon_path: Path = None,
+          word_day: datetime.date | None = None):
+    if word_day is None:
+        word_day = resolve_word_day()
     tmp = Path(tempfile.mkdtemp(prefix="flamingo-site-check-"))
     try:
         site = build(data_path, pages_dir, logo_path, uploads_dir, tmp, favicon_path,
-                     write_back=False)
+                     write_back=False, word_day=word_day)
         ok = True
 
         def expect(cond, msg):
@@ -5237,6 +5321,12 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the home page ends with the website's own repository strip")
         expect("[github-stats:" not in home_html,
                "the GitHub strip marker never leaks onto the home page")
+        expected_word = pick_nexus_word(
+            load_words(data_path.parent / "words.txt"), word_day)
+        expect(NEXUS_TOKEN not in home_html,
+               "the daily word token never leaks onto the home page")
+        expect(f"Welcome to our open {expected_word}" in home_html,
+               "the home page welcomes with the day's approved word")
         expect('<button type="button" class="footrow themetoggle" id="theme-toggle">' in home_html,
                "the footer theme button is wired for site.js")
         _poll_markup, _poll_js = place_polls(
@@ -5432,17 +5522,21 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-write-back", action="store_true",
                     help="do not rewrite .html page sources in place (CI and checks)")
+    ap.add_argument("--date", default=None,
+                    help="word-rotation day (YYYY-MM-DD); overrides $FC_WORD_DATE; "
+                         "default: today in America/New_York")
     args = ap.parse_args(argv)
+    word_day = resolve_word_day(args.date)
     reject_asset_renders(ROOT / "assets")
     if args.check:
         check(args.data.expanduser().resolve(), args.pages.expanduser().resolve(),
               args.logo.expanduser().resolve(), args.uploads.expanduser().resolve(),
-              args.favicon.expanduser().resolve())
+              args.favicon.expanduser().resolve(), word_day=word_day)
     else:
         build(args.data.expanduser().resolve(), args.pages.expanduser().resolve(),
               args.logo.expanduser().resolve(), args.uploads.expanduser().resolve(),
               args.out.expanduser().resolve(), args.favicon.expanduser().resolve(),
-              write_back=not args.no_write_back)
+              write_back=not args.no_write_back, word_day=word_day)
 
 
 if __name__ == "__main__":
