@@ -16,12 +16,14 @@ Layout:
     scripts/build.py    this script (also owns the HTML sanitizer)
     scripts/build_flank.py  the hidden ledger generator (site/flank/)
     site/               output: one .html per page, 404.html, favicon.png,
-                        CNAME, plus the unlisted flank/ directory
+                        feed.xml (RSS from the Latest entries), CNAME,
+                        plus the unlisted flank/ directory
 """
 
 import argparse
 import base64
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -30,8 +32,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 import page_extras
 
@@ -47,6 +51,10 @@ DEFAULT_OUT = ROOT / "site"
 # Custom domain for the published site. Written to site/CNAME on every
 # build so the domain survives rebuilds and gh-pages publishes.
 CUSTOM_DOMAIN = "flamingoandcactus.com"
+
+# RSS feed built from the dated Latest entries (see render_feed).
+FEED_PATH = "feed.xml"
+LATEST_ENTRY_RE = re.compile(r"^-\s+(\d{1,2})-(\d{1,2})-(\d{4}),\s*(.+)$")
 
 THEMES = ("classic", "ink", "cyber", "amber", "hotdog")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
@@ -3538,6 +3546,9 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<a class="footrow" href="{html.escape(url)}" target="_blank" rel="noopener">'
         f'<span>{html.escape(label)}</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>'
         for label, url in FOOTER_EXTERNAL_LINKS)
+    row_links += (
+        f'<a class="footrow" href="/{FEED_PATH}">'
+        '<span>RSS</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>')
     footer_block = (
         '<footer class="sitefoot">\n'
         '  <div class="footinner">\n'
@@ -3565,6 +3576,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f"<title>{html.escape(page_title)}</title>\n"
         f'<meta name="description" content="{html.escape(desc, quote=True)}">\n'
         f'<link rel="canonical" href="{canon}">\n'
+        f'<link rel="alternate" type="application/rss+xml" title="{html.escape(title, quote=True)} Latest (RSS)" href="/{FEED_PATH}">\n'
         f'<link rel="icon" type="image/png" href="{favicon_uri}">\n'
         f'<link rel="apple-touch-icon" sizes="512x512" href="{touch_icon_uri}">\n'
         '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>\n'
@@ -4048,6 +4060,89 @@ def commit_timestamp(repo_root: Path | None = None,
     return stamp or None
 
 
+def shorten_feed_text(text: str, limit: int) -> str:
+    """First sentence of text, capped at a word boundary with an ellipsis."""
+    text = re.sub(r"\s+", " ", text).strip()
+    sentence = re.search(r"[.!?](?=\s|$)", text)
+    summary = text[:sentence.end()] if sentence else text
+    if len(summary) <= limit:
+        return summary
+    cut = summary[:limit]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,;:") + "…"
+
+
+def latest_feed_entries(pages_dir: Path) -> list[dict]:
+    """Dated Latest bullets as feed entries, newest first.
+
+    Sources are lines like ``- 12-8-2026, text...`` in data/pages/latest.md.
+    The same lines render on the Latest page; this only re-reads them.
+    """
+    src = page_source_path(pages_dir, "latest")
+    if src.suffix != ".md" or not src.is_file():
+        return []
+    entries = []
+    for line in src.read_text(encoding="utf-8").splitlines():
+        match = LATEST_ENTRY_RE.match(line.strip())
+        if not match:
+            continue
+        month, day, year, raw_text = match.groups()
+        try:
+            entry_date = datetime.date(int(year), int(month), int(day))
+        except ValueError:
+            continue
+        text = html.unescape(re.sub(r"<[^>]+>", " ", raw_text))
+        text = re.sub(r"\s+", " ", text).strip()
+        if text:
+            entries.append({"date": entry_date, "text": text})
+    entries.sort(key=lambda entry: entry["date"], reverse=True)
+    return entries
+
+
+def render_feed(site: dict, pages_dir: Path) -> str:
+    """RSS 2.0 for the Latest entries, or "" when there are none to publish."""
+    entries = latest_feed_entries(pages_dir)
+    if not entries:
+        return ""
+    base = f"https://{CUSTOM_DOMAIN}"
+    latest_meta = next((p for p in site["pages"] if p["slug"] == "latest"), {})
+    channel_title = f"{site['title']} — Latest"
+    channel_desc = (latest_meta.get("description") or site.get("description")
+                    or site["title"]).strip()
+    latest_link = f"{base}/latest.html"
+
+    def pubdate(day: datetime.date) -> str:
+        return day.strftime("%a, %d %b %Y 00:00:00 GMT")
+
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0">',
+        " <channel>",
+        f"  <title>{xml_escape(channel_title)}</title>",
+        f"  <link>{xml_escape(base + '/')}</link>",
+        f"  <description>{xml_escape(channel_desc)}</description>",
+        "  <language>en</language>",
+        f"  <lastBuildDate>{pubdate(entries[0]['date'])}</lastBuildDate>",
+    ]
+    for entry in entries:
+        stamp = hashlib.sha256(entry["text"].encode("utf-8")).hexdigest()[:8]
+        guid = f"latest-{entry['date'].isoformat()}-{stamp}"
+        title = shorten_feed_text(entry["text"], 100).rstrip(".!?")
+        desc = shorten_feed_text(entry["text"], 200)
+        lines += [
+            "  <item>",
+            f"   <title>{xml_escape(title)}</title>",
+            f"   <link>{xml_escape(latest_link)}</link>",
+            f'   <guid isPermaLink="false">{xml_escape(guid)}</guid>',
+            f"   <pubDate>{pubdate(entry['date'])}</pubDate>",
+            f"   <description>{xml_escape(desc)}</description>",
+            "  </item>",
+        ]
+    lines += [" </channel>", "</rss>"]
+    return "\n".join(lines) + "\n"
+
+
 def build(data_path: Path, pages_dir: Path, logo_path: Path,
           uploads_dir: Path, out_dir: Path, favicon_path: Path = None,
           write_back: bool = True):
@@ -4155,6 +4250,9 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
         sitemap.append(f"<url><loc>{loc}</loc>{lastmod}</url>")
     sitemap.append("</urlset>")
     write_text_atomic(out_dir / "sitemap.xml", "\n".join(sitemap) + "\n")
+    feed_xml = render_feed(site, pages_dir)
+    if feed_xml:
+        write_text_atomic(out_dir / FEED_PATH, feed_xml)
 
     # Standalone order guide page (source in data/, copied as-is).
     order_guide_src = data_path.parent / "lamoka1-dev-brain-order.html"
@@ -4290,6 +4388,35 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("<loc>https://flamingoandcactus.com/contact.html</loc>" in sm, "sitemap lists contact")
         expect("flank" not in sm and "latest" not in sm and "feedback" not in sm,
                "sitemap keeps unlisted pages unlisted")
+        expect((tmp / FEED_PATH).is_file(), "RSS feed built")
+        expect('rel="alternate" type="application/rss+xml"' in idx
+               and f'href="/{FEED_PATH}"' in idx,
+               "pages carry RSS autodiscovery")
+        expect(f'href="/{FEED_PATH}"' in idx and ">RSS</span>" in idx,
+               "the footer carries the RSS link")
+        feed_items = []
+        if (tmp / FEED_PATH).is_file():
+            try:
+                feed_root = ET.fromstring(
+                    (tmp / FEED_PATH).read_text(encoding="utf-8"))
+                feed_items = feed_root.findall("./channel/item")
+            except ET.ParseError:
+                feed_items = []
+        expected_entries = latest_feed_entries(pages_dir)
+        expect(len(feed_items) == len(expected_entries) > 0,
+               "RSS feed carries every dated Latest entry")
+        expect(bool(feed_items) and all(
+            (item.findtext("title") or "")
+            and len(item.findtext("title") or "") <= 100
+            and (item.findtext("description") or "")
+            and len(item.findtext("description") or "") <= 200
+            and (item.findtext("pubDate") or "")
+            and (item.findtext("link") or "").endswith("/latest.html")
+            for item in feed_items),
+            "every RSS item has a capped title and summary, a date, and a Latest link")
+        guids = [item.findtext("guid") or "" for item in feed_items]
+        expect(bool(guids) and all(guids) and len(guids) == len(set(guids)),
+               "RSS item GUIDs are present and unique")
         stamp = commit_timestamp(data_path=data_path.parent)
         listed = [p["slug"] for p in site["pages"] if not p.get("hidden")]
         if "index" not in listed:
