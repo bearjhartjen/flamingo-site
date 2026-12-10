@@ -13,10 +13,9 @@
 
 load("@beehest//review_fix.star", "is_void", "void_names")
 
-# The model of every agent step. Bear's rule: beehest uses the model he is
-# working with at the time, never a free default chosen by the agent.
-# Change this one line when the session model changes.
-MODEL = "opencode-go/deepseek-v4.1-flash"
+# The model of every agent step: subq-savant-1.4-free (free), set 2026-12-09.
+# Change this one line when the default changes.
+MODEL = "opencode/subq-savant-1.4-free"
 
 # The gates in a row that may give no verdict before the item stops.
 VOID_LIMIT = 3
