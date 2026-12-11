@@ -3,7 +3,7 @@
 <p>This helps us achieve our goal of openness and leads towards making a truly beneficial group for the world and the people in it.</p>
 </div>
 
-<h2 class="display" id="u-till">U-till</h2>
+<h2 class="display" id="u-till">U-till<a class="permalink" href="#top">§</a></h2>
 
 <p class="ac"><img class="secimg utill icenter" src="https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-top.webp" alt="Top view of the U-till handheld unit"></p>
 
@@ -16,7 +16,7 @@
 
 <p>[github-stats:bearjhartjen/U-till]</p>
 
-<h2 class="display" id="lamoka1-2">The Lamoka1/2</h2>
+<h2 class="display" id="lamoka1-2">The Lamoka1/2<a class="permalink" href="#top">§</a></h2>
 
 <p class="ac"><img class="secimg medium icenter" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp" alt="Top view of the Lamoka1/2 inverter board"></p>
 
@@ -31,7 +31,7 @@
 
 <p>[github-stats:bearjhartjen/Lamoka1-half]</p>
 
-<h2 class="display" id="lamoka1-dev-brain">The Lamoka1-DEV-Brain</h2>
+<h2 class="display" id="lamoka1-dev-brain">The Lamoka1-DEV-Brain<a class="permalink" href="#top">§</a></h2>
 
 <p class="ac"><img class="secimg medium icenter" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp" alt="Top view of the Lamoka1-DEV-Brain development board"></p>
 

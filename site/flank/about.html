@@ -198,6 +198,13 @@
   .dep{color:var(--up)}
   .bal{font-weight:600}
   .empty-msg{color:var(--muted);text-align:center;padding:26px;font-style:italic}
+  .morebox{display:flex;gap:16px;justify-content:center;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
+  .morebox[hidden]{display:none}
+  .linkish{
+    font:13px "Helvetica Neue",Arial,sans-serif;color:var(--link);background:none;
+    border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;
+  }
+  .linkish:hover{text-decoration-thickness:2px}
 
   /* ---------- lock ---------- */
   table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
@@ -270,7 +277,7 @@
   @media print{
     body{background:#fff;font-size:11pt}
     .page{max-width:none;padding:0}
-    .toolbar,.chartblock,.chartfallback,.caption,.btn,.lockbox{display:none}
+    .toolbar,.morebox,.chartblock,.chartfallback,.caption,.btn,.lockbox{display:none}
     thead th{position:static}
     tbody tr{break-inside:avoid}
   }

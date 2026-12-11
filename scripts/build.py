@@ -1016,6 +1016,14 @@ CSS = r'''  :root{
     letter-spacing:.02em;text-transform:uppercase;text-align:center;
     margin:3rem 0 1.2rem;padding-bottom:.35em;border-bottom:1px solid var(--rule);
   }
+  /* a trailing § back-to-top mark must not pull the centred title off
+     centre: mirror it with a hidden spacer on the left */
+  body[data-page="products"] .canvas .display::before{
+    content:"§";visibility:hidden;
+    font-size:.65em;margin-right:.35em;vertical-align:.35em;
+  }
+  body[data-page="products"] .canvas .display .permalink{color:var(--muted);opacity:.8}
+  body[data-page="products"] .canvas .display:hover .permalink{color:var(--accent);opacity:1}
   .canvas .display + p{margin-top:0}
   .canvas h1.sec u,.canvas h2.sec u,.canvas h3.sec u{text-decoration:none}
   .canvas h1.sec,.canvas h2.sec,.canvas h3.sec{
@@ -1545,7 +1553,7 @@ CSS = r'''  :root{
   .canvas .article-law{font-size:clamp(1.05rem,2vw,1.18rem);line-height:1.55;font-weight:600;color:var(--ink);max-width:62ch}
   .canvas .chip{display:inline-block;width:.8em;height:.8em;margin-right:.45em;vertical-align:-.04em;background:linear-gradient(135deg,var(--ink),var(--muted));clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
   .canvas .permalink{text-decoration:none;color:var(--faint);font-size:.65em;margin-left:.35em;vertical-align:.35em;opacity:.35}
-  .canvas .sec:hover .permalink,.canvas .card:hover .permalink{opacity:1}
+  .canvas .sec:hover .permalink,.canvas .card:hover .permalink,.canvas .display:hover .permalink{opacity:1}
   .canvas .permalink:hover{color:var(--accent)}
 
   @media print{
@@ -5504,12 +5512,13 @@ process.stdout.write(JSON.stringify(out));
                in products_html
                and "micro SD card connectivity" in products_html,
                "the U-till explanation is present")
-        expect('<h2 id="u-till" class="display">U-till</h2>' in products_html
+        expect('<h2 id="u-till" class="display">U-till<a href="#top" class="permalink">§</a></h2>' in products_html
+               and products_html.count('<a href="#top" class="permalink">§</a>') == 3
                and '<h2 class="display">The U-till</h2>' not in products_html,
                "the U-till heading is just U-till")
-        expect(products_html.find('<h2 id="u-till" class="display">U-till</h2>') != -1
-               and products_html.find('<h2 id="u-till" class="display">U-till</h2>')
-               < products_html.find('<h2 id="lamoka1-2" class="display">The Lamoka1/2</h2>'),
+        expect(products_html.find('<h2 id="u-till" class="display">U-till') != -1
+               and products_html.find('<h2 id="u-till" class="display">U-till')
+               < products_html.find('<h2 id="lamoka1-2" class="display">The Lamoka1/2'),
                "U-till is featured at the top of the products page")
         expect(all(f'id="{anchor}"' in products_html
                    for anchor in ("u-till", "lamoka1-2", "lamoka1-dev-brain")),

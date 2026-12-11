@@ -413,6 +413,13 @@ CSS = r'''  :root{
   .dep{color:var(--up)}
   .bal{font-weight:600}
   .empty-msg{color:var(--muted);text-align:center;padding:26px;font-style:italic}
+  .morebox{display:flex;gap:16px;justify-content:center;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
+  .morebox[hidden]{display:none}
+  .linkish{
+    font:13px "Helvetica Neue",Arial,sans-serif;color:var(--link);background:none;
+    border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;
+  }
+  .linkish:hover{text-decoration-thickness:2px}
 
   /* ---------- lock ---------- */
   table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
@@ -485,7 +492,7 @@ CSS = r'''  :root{
   @media print{
     body{background:#fff;font-size:11pt}
     .page{max-width:none;padding:0}
-    .toolbar,.chartblock,.chartfallback,.caption,.btn,.lockbox{display:none}
+    .toolbar,.morebox,.chartblock,.chartfallback,.caption,.btn,.lockbox{display:none}
     thead th{position:static}
     tbody tr{break-inside:avoid}
   }
@@ -583,16 +590,8 @@ __CSS__
       <option value="2026">Year 2026</option>
       <option value="2025">Year 2025</option>
     </select>
-    <label class="shown" for="show">Show</label>
-    <select id="show" aria-label="How many transactions to show">
-      <option value="10" selected>10</option>
-      <option value="25">25</option>
-      <option value="50">50</option>
-      <option value="100">100</option>
-      <option value="all">All</option>
-    </select>
     <button class="btn" id="print">Print</button>
-    <span class="count" id="count">__COUNT__ shown of __COUNT__</span>
+    <span class="count" id="count" role="status" tabindex="-1">__COUNT__ transactions</span>
   </div>
 
   <div class="tablewrap">
@@ -613,9 +612,14 @@ __CSS__
   </table>
   </div>
 
+  <div class="morebox" id="morebox">
+    <button class="btn" id="more" type="button">View 25 more</button>
+    <button class="linkish" id="showall" type="button">Show all __COUNT__</button>
+  </div>
+
   <div class="lockbox" id="lockbox">
     <div id="lockprompt">Some transactions are locked. Enter the passcode to reveal them.</div>
-    <input type="password" id="code" autocomplete="off" maxlength="64" placeholder="&bull;&bull;&bull;&bull;&bull;" aria-label="Passcode" aria-describedby="lockmsg">
+    <input type="password" id="code" autocomplete="off" maxlength="64" aria-label="Passcode" aria-describedby="lockmsg">
     <button class="btn" id="lockbtn">Unlock</button>
     <div class="lockmsg" id="lockmsg" role="status" aria-live="polite"></div>
   </div>
@@ -1323,14 +1327,23 @@ const MA = POINTS.map((c,i)=>{
 /* ------------------------------------------------------------------ table */
 const q = document.getElementById("q");
 const filter = document.getElementById("filter");
-const showSel = document.getElementById("show");
+const moreBtn = document.getElementById("more");
+const showAllBtn = document.getElementById("showall");
 const rows = document.getElementById("rows");
 const count = document.getElementById("count");
 
+const STEP = 25;   /* rows each "View more" click adds */
+let showN = 10;   /* the default page: the newest ten transactions */
+
+function filtering(){
+  return q.value.trim() !== "" || filter.value !== "all";
+}
+
 function shownLimit(){
-  /* The Show dropdown: 10 by default, "all" means every transaction. */
-  const v = showSel.value;
-  return v === "all" ? Infinity : (parseInt(v, 10) || 10);
+  /* Search and filters always cover the whole ledger: their result sets are
+     small, and hiding matches behind a button would make them hard to find.
+     Plain browsing stays light: ten rows, then View more. */
+  return filtering() ? Infinity : showN;
 }
 
 function visible(){
@@ -1368,8 +1381,14 @@ function render(){
   }
   const total = all.length;
   const v = all.slice(0, shownLimit());
+  const remaining = total - v.length;
   count.textContent = "showing " + v.length + " of " + total +
     (total === TX.length ? " transactions" : " matching transactions");
+  /* The control appends; it never replaces what is already on screen. */
+  moreBtn.hidden = remaining <= 0;
+  showAllBtn.hidden = remaining <= 0 || remaining <= STEP;
+  moreBtn.textContent = remaining <= STEP ? "Show all " + remaining : "View " + STEP + " more";
+  showAllBtn.textContent = "Show all " + total;
   if (!v.length){
     rows.innerHTML = '<tr><td colspan="7" class="empty-msg">No transactions match.</td></tr>';
     return;
@@ -1395,10 +1414,36 @@ function render(){
   }).join("");
 }
 
-q.addEventListener("input", render);
-filter.addEventListener("change", render);
-showSel.addEventListener("change", render);
+q.addEventListener("input", ()=>{ showN = 10; render(); });
+filter.addEventListener("change", ()=>{ showN = 10; render(); });
+moreBtn.addEventListener("click", ()=>{
+  showN += STEP;
+  render();
+  /* the final batch removes the button: keep keyboard users somewhere sane */
+  if (moreBtn.hidden) count.focus();
+});
+showAllBtn.addEventListener("click", ()=>{
+  showN = Infinity;
+  render();
+  count.focus();
+});
 document.getElementById("print").addEventListener("click", ()=>window.print());
+
+/* Printing shows the whole matching ledger, not just the rows on screen,
+   then puts the reader's place back exactly as it was. */
+let printShowN = null;
+window.addEventListener("beforeprint", ()=>{
+  if (printShowN !== null) return;
+  printShowN = showN;
+  showN = Infinity;
+  render();
+});
+window.addEventListener("afterprint", ()=>{
+  if (printShowN === null) return;
+  showN = printShowN;
+  printShowN = null;
+  render();
+});
 render();
 
 /* Arriving with #tx-N from another page (a quote card links here): the row
@@ -1408,10 +1453,10 @@ function jumpToHash(){
   if (!m) return;
   let target = document.getElementById("tx-" + m[1]);
   if (!target){
-    /* the row may be filtered out or past the "show" limit */
+    /* the row may be filtered out or past the ten-row window */
     q.value = "";
     filter.value = "all";
-    showSel.value = "all";
+    showN = Infinity;
     render();
     target = document.getElementById("tx-" + m[1]);
   }
@@ -1437,6 +1482,7 @@ document.addEventListener("click", function(e){
   if (!target){
     q.value = "";
     filter.value = "all";
+    showN = Infinity;
     render();
     target = document.getElementById(id);
   }
@@ -1794,13 +1840,21 @@ def check(data_path: Path, logo_path: Path):
             "index.html no longer uses a 9-transaction window",
         )
         expect(
-            f"{n} shown of {n}" in index_html,
+            f"{n} transactions" in index_html,
             f"index.html shows the transaction count ({n})",
         )
-        expect('<option value="10" selected>10</option>' in index_html and "shownLimit()" in index_html,
-               "the ledger table shows the newest ten by default with a Show dropdown")
-        expect('showSel.addEventListener("change", render);' in index_html,
-               "changing the Show dropdown re-renders the table")
+        expect("let showN = 10" in index_html and "const STEP = 25" in index_html,
+               "the ledger table shows the newest ten by default")
+        expect('moreBtn.addEventListener("click"' in index_html and "showN += STEP" in index_html,
+               "View more appends the next batch and re-renders the table")
+        expect('showAllBtn.addEventListener("click"' in index_html and "showN = Infinity" in index_html,
+               "Show all reveals the whole ledger")
+        expect("filtering() ? Infinity : showN" in index_html,
+               "search and filters always cover the whole ledger, not just the loaded rows")
+        expect("beforeprint" in index_html and "afterprint" in index_html,
+               "printing expands every matching row and restores the view afterwards")
+        expect('showSel' not in index_html and 'id="show"' not in index_html,
+               "the old Show dropdown is gone")
         expect("/^\\d+$/.test(term)" in index_html and "t.n === want" in index_html,
                "a bare number search pins the exact transaction first")
         expect(".sort((a, b) => b.value - a.value)" in index_html and "bar.innerHTML" in index_html,

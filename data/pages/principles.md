@@ -1,6 +1,6 @@
 <div class="card"><p class="page-header-line">What you may see here today may not be all of what is up tomorrow. We are constantly growing and improving.</p></div>
 <h2 class="sec" id="set-in-stone"><u>Set in Stone</u><a class="permalink" href="#set-in-stone" aria-label="Permalink to Set in Stone">§</a></h2>
-<p class="section-intro">These rules define the deepest roots of Flamingo &amp; Cactus Group. Amending our constitution requires at least a 75% supermajority. Clarification edits are permitted so long as they absolutely maintain the message.</p>
+<p class="section-intro">These rules define the deepest roots of Flamingo &amp; Cactus Group. Amending our constitution requires at least a 75% supermajority of CROS voters: developers, financial management, and end users. Clarification edits are permitted so long as they absolutely maintain the message.</p>
 <div class="card" id="transparency-is-forever">
   <p class="article-kicker">Stone · Article 1</p>
   <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Transparency is forever<a class="permalink" href="#transparency-is-forever" aria-label="Permalink to Transparency is forever">§</a></h2>
@@ -20,12 +20,12 @@
   <p>The sale of a product is not the final interaction. Maintain quality of work and service, and absolutely no planned obsolescence or degradation of usefulness or feature.</p>
 </div>
 <h2 class="sec" id="bylaws"><u>Bylaws</u><a class="permalink" href="#bylaws" aria-label="Permalink to Bylaws">§</a></h2>
-<p class="section-intro">The everyday laws. Plain rules for how things actually run day to day. These rules require a lower 50%+ total vote to change. A tie means no change. Low turnout means no change.</p>
+<p class="section-intro">The everyday laws. Plain rules for how things actually run day to day. These rules require a lower 50%+ total vote of CROS voters to change. A tie means no change. Low turnout means no change.</p>
 <div class="card" id="direct-sale-pricing">
   <p class="article-kicker">Bylaw · Article 1</p>
   <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Direct-sale pricing<a class="permalink" href="#direct-sale-pricing" aria-label="Permalink to Direct-sale pricing">§</a></h2>
-  <p class="article-law">When we sell a finished product direct, the price is raw cost plus 1%.</p>
-  <p>Raw cost = Fabrication + Components + Assembly + Shipping + Tax (on our side). Flamingo &amp; Cactus then takes 1% of the raw cost per unit sold direct, so unexpected difficulties can be handled and there is financial backing for new projects. This is a Bylaw, not Stone: if circumstances change significantly, without major aversion.</p>
+  <p class="article-law">When we sell a finished product direct, the price is the full raw cost plus 1% of that raw cost.</p>
+  <p>Raw cost = Fabrication + Components + Assembly + Shipping + Tax (on our side). Flamingo &amp; Cactus then takes 1% of the raw cost per unit sold direct, so unexpected difficulties can be handled and there is financial backing for new projects. This is a Bylaw, not Stone: if circumstances change significantly, it can be changed without major aversion.</p>
 </div>
 <div class="card" id="marketing">
   <p class="article-kicker">Bylaw · Article 2</p>
