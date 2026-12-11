@@ -4,10 +4,10 @@ Watch the Desktop ledger and keep the repository in step.
 
 The ledger lives at ~/Desktop/The Flank.md and is the source of truth. It sits
 outside the git repository, so editing it on its own leaves the repository
-looking clean -- and a git GUI (GitKraken) will not offer to commit anything
+looking clean -- and a git GUI (SourceGit) will not offer to commit anything
 when there is nothing staged. This watcher closes that gap: it notices the
 change, copies the ledger into the repository, rebuilds the site, and stages
-both. By the time the owner opens GitKraken, the change is waiting to be
+both. By the time the owner opens SourceGit, the change is waiting to be
 committed like any other edit.
 
 It never commits and never pushes. It only stages.

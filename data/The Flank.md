@@ -1028,3 +1028,21 @@
 - **Transaction was made on:** 12-01-2026
 
 ---
+
+## Transaction 86
+
+- **Withdraw of:** $0.00
+- **Deposit of:** $37.80
+- **New balance:** $5,831.26
+- **Silver holdings:** 200g, 5.6oz
+- **Gold holdings:** 1g
+- **Cash:** $0
+- **Coin:** $12.27
+- **Checking:** $71.65
+- **Savings:** $0.00
+- **Deep savings:** $5,747.34
+- **Private:** yes
+- **Notes:** [[FCEnc n:215 iv:y7dNYT9dSBIsoJxYTFZOsg== ct:Uq/I3LJJUnLxDT0C8KpWckO3uvqumL2PDB3O9uk68I+ywPBxomRZs6E41YS+RAEcWmBf45K7yGOeMwSflPDMXpitJkD814N84204FdVS7Inx1Rv+rrhKA8MM5yqkqEOPYo/UNuwvJfkbNuKF8SdWXx9otHUf28K9FBOvWYBWWCnsKsY6IejwK5srnX7qMKdeNiyrXMR+cIfSAx7g0HUyYWkdixJp1LSVqqtLWnZeA+NGGgLR6kAWUlEjFWb/2k7Z3kFcgiGqPTibz3ZlJE29/kyt4hTPP3XxlFnq7PgT7l4=]]
+- **Transaction was made on:** 12-10-2026
+
+---

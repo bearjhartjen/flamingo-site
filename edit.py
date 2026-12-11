@@ -4,7 +4,7 @@ Flamingo & Cactus website builder. Desktop only, single user.
 
 GoDaddy-style, local-only: a page manager down the left, a live canvas in
 the middle, blocks (headings, text, pictures, galleries, buttons, dividers)
-and themes. Save rebuilds every page in site/ so a GitKraken commit carries
+and themes. Save rebuilds every page in site/ so a SourceGit commit carries
 the whole site (same flow as the Flank ledger).
 
     python3 edit.py                 # serve on 127.0.0.1:8767 and open browser
@@ -1219,7 +1219,7 @@ __CSS__
     <p><b>2. Edit the preview.</b> The toolbar is always there — press Edit, or just start typing. Use the labeled toolbar groups to format text and add pictures, links, sections, tables and news articles. Press Split for the built page side by side, Checks for a pre-publish review, and Ctrl+K for the command menu.</p>
     <p><b>Colors are for text.</b> The "Text" wheel and the color swatches color the letters themselves — a click inside a paragraph colors just the run of text the caret sits in. The "Highlight" wheel is a marker pen: it paints the background behind the word you clicked into or the text you selected, never a whole block.</p>
     <p><b>3. Manage content.</b> Hover a page block for move, duplicate and delete controls. Select an image to change its size, alignment or alt text.</p>
-    <p><b>4. Save and publish.</b> Save writes the editable source and stages the built site. Commit and push in GitKraken to publish.</p>
+    <p><b>4. Save and publish.</b> Save writes the editable source and stages the built site. Commit and push in SourceGit to publish.</p>
     <p class="dlg-note">Shortcuts: Ctrl+S save · Ctrl+K command menu · Ctrl+H find &amp; replace · Ctrl+Z undo · Ctrl+Y redo · Alt+↑/↓ move a block · / opens the block menu at the caret · ? opens this help. A draft is saved in this browser while you edit. If custom CSS hides the editor, open /?no-css=1.</p>
     <div class="dlg-actions"><button type="button" class="primary" id="helpClose">Got it</button></div>
   </div>
@@ -4363,10 +4363,10 @@ async function save(){
     setHealth("", "build clean · " + new Date().toLocaleTimeString());
     setStatus(cleanChanged
       ? "Saved and staged; unsupported markup was cleaned. Preview before publishing."
-      : "Saved and staged — commit/push in GitKraken to publish", "st-saved");
+      : "Saved and staged — commit/push in SourceGit to publish", "st-saved");
     toast(cleanChanged
       ? "Saved and staged. Some unsupported markup was cleaned — Preview before publishing."
-      : "Saved and staged — commit/push in GitKraken to publish.", "success");
+      : "Saved and staged — commit/push in SourceGit to publish.", "success");
     if (splitOn) loadPreviewFrame();
     refreshStats();
     return true;

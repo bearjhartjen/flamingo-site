@@ -25,9 +25,9 @@
 <img class="secimg" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-bottom.webp" alt="Bottom view of the Lamoka1/2 inverter board">
 </div>
 
-<p>This is Flamingo &amp; Cactus&#x27;s biggest and most advanced product yet. This unit takes power from a DC source (11 to 14 volts) and turns it into 120 volt RMS AC form. An example of this units usage would be in a car, where normally you don&#x27;t have average North-American wall outlet power, with this unit you could. The possibilities really are endless for this unit, users can run whatever firmware they might want, and with our direct MOSFET-MCU connection, this means, any waveform can be generated!</p>
+<p>This is Flamingo &amp; Cactus&#x27;s biggest and most advanced product yet. This unit takes 11-14V DC and inverts it into a 120V RMS AC wave.</p>
 
-<p>The Lamoka1/2 is a product under the Lamoka1-project, a project that aims to create the best possible inverter/charger unit through openness and diverse perspectives.</p>
+<p>The Lamoka1/2 is a product of the Lamoka1-project, a project that aims to create the best possible inverter/charger unit through openness and diverse perspectives.</p>
 
 <p>[github-stats:bearjhartjen/Lamoka1-half]</p>
 
@@ -40,7 +40,7 @@
 <img class="secimg" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-bottom.webp" alt="Bottom view of the Lamoka1-DEV-Brain development board">
 </div>
 
-<p style="font-size:16px">Our first finished product, this is a development board used for firmware and control analysis. The board features ten RGB lights, and a push button.</p>
+<p style="font-size:16px">Our first finished product, this is a development board used for firmware and control analysis. The board features ten RGB lights, a push button, and a USB-C connector to get power and firmware.</p>
 
 <p>[github-stats:bearjhartjen/Lamoka1-DEV-Brain]</p>
 

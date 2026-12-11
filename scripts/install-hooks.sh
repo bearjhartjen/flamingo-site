@@ -1,7 +1,7 @@
 #!/bin/sh
 # install-hooks.sh — wire the repo's .githooks/ into git so commits run them.
 #
-# GitKraken honours `core.hooksPath`, so that is the primary install; the hooks
+# SourceGit honours `core.hooksPath`, so that is the primary install; the hooks
 # are also copied into .git/hooks/ as a fallback for tools that ignore it. The
 # installer is idempotent: running it again simply re-applies the same state.
 set -e

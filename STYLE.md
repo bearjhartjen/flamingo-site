@@ -164,7 +164,9 @@ so it runs edge to edge, and has three tiers:
 2. `.footstack` of `.footrow` — narrow ruled rows for the smaller doors
    (Settings, Logo) and the theme toggle (`#theme-toggle`, `.tlabel` holds
    the changing label).
-3. `.footbottom` — the tagline on the left and a `↑` back-to-top link.
+3. `.footbottom` — the tagline on the left; on the right, `.footutils`
+   holds the small utility links (RSS feed, `↑` back-to-top). Put future
+   utilities in `.footutils` rather than the stack.
 
 The labels reuse the site's own vocabulary (footer link labels and the
 tagline). To add an entry, add it to `FOOTER_LINKS` (or
@@ -191,6 +193,11 @@ sanitising: use their markers instead, never hand-write them.
 | `.ac` / `.ar` | Centre / right align. |
 | `.sec` on `h1`-`h3` | Section head: uppercase, tracked, ruled underneath. |
 | `.display` on `h2` | Product/cover title: large, uppercase, ruled. |
+| `.article-kicker` / `.article-title` / `.article-law` | Principles article: tier label, heading, one-line law. |
+| `.section-intro` | Muted lead paragraph under a tier heading. |
+| `.page-header-line` | Centred header sentence inside a card. |
+| `.chip` | Small diamond marker before an article title. |
+| `.permalink` on a `§` link | Deep-link shortcut on a heading or card. |
 
 
 HTML snippets:
@@ -267,6 +274,15 @@ only appear for the fixed slugs in `FOOTER_LINKS` in `build.py`.
   `CSS` constant and assertions to `check()`.
 - New component class: add it to the sanitizer allowlist (`ALLOWED_TAGS`,
   `IMG_CLASSES`, `TEXT_CLASSES`, …) before using it in page sources.
+
+### Deep links
+
+Any heading or card can carry a stable slug id, and the page links to it
+with `#slug`. Cards keep ids like `id="openness-is-permanent"` through the
+sanitizer, and `.canvas [id]` has `scroll-margin-top` so the target lands
+below the sticky menu. Keep ids unique on the page. The Principles page is
+the reference: Set in Stone and Bylaws tiers, each article a card with its
+own anchor and a `§` permalink.
 
 ## Images and renders
 

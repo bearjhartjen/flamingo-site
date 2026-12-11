@@ -66,9 +66,10 @@ LATEST_ENTRY_RE = re.compile(r"^-\s+(\d{1,2})-(\d{1,2})-(\d{4}),\s*(.+)$")
 
 THEMES = ("classic", "ink", "cyber", "amber", "hotdog")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
-# What may be copied from assets/uploads/ to the live site. Pictures and
-# PDFs only: anything else (scripts, HTML, a stray key) stays local.
-UPLOAD_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf")
+# What may be copied from assets/uploads/ to the live site. Pictures, PDFs
+# and the Flank's encrypted quote blobs (.fcenc, ciphertext only): anything
+# else (scripts, HTML, a stray key) stays local.
+UPLOAD_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".fcenc")
 
 
 def asset_render_files(assets_dir: Path) -> list[Path]:
@@ -245,10 +246,13 @@ IMG_CLASSES = {"secimg", "small", "medium", "utill", "full", "ileft", "iright", 
 # single canonical `style="..."` attribute (see _style_attr).
 SIZE_CLASSES = {"t-tiny", "t-small", "t-large", "t-huge", "t-giant"}
 COLOR_CLASSES = {"c-muted", "c-red", "c-blue", "c-green", "c-gold"}
-TEXT_CLASSES = SIZE_CLASSES | COLOR_CLASSES | {"li-date"}
+TEXT_CLASSES = SIZE_CLASSES | COLOR_CLASSES | {
+    "li-date", "article-kicker", "article-law", "section-intro", "page-header-line"}
+# Classes kept on inline spans: text styles plus the principles article chip.
+SPAN_CLASSES = TEXT_CLASSES | {"chip"}
 # A section heading written as a real h1/h2/h3 keeps the serif look
 # the page used when it was only a big paragraph.
-SECTION_CLASSES = {"sec", "display"}
+SECTION_CLASSES = {"sec", "display", "article-title"}
 # Block tags that keep the "ac"/"ar" alignment classes as well as size/colour.
 CENTERED_TAGS = ("p", "h1", "h2", "h3", "blockquote", "li")
 
@@ -675,8 +679,11 @@ class _Sanitize(HTMLParser):
                 self.open.append(None)
                 self.source_stack.append(tag)
                 return
-            rawCls = [c for c in ad.get("class", "").split() if c in ("btn", "bigbtn")]
-            cls = "bigbtn" if "bigbtn" in rawCls else ("btn" if rawCls else "")
+            rawCls = [c for c in ad.get("class", "").split()
+                      if c in ("btn", "bigbtn", "permalink")]
+            cls = "bigbtn" if "bigbtn" in rawCls else ("btn" if "btn" in rawCls else "")
+            if "permalink" in rawCls:
+                cls = f"{cls} permalink".strip()
             cls_attr = f' class="{cls}"' if cls else ""
             style_attr = _style_attr_box(ad.get("style", "")) if cls in ("btn", "bigbtn") else ""
             # new tabs: only a literal _blank target survives, always with noopener
@@ -695,11 +702,13 @@ class _Sanitize(HTMLParser):
         elif tag == "div":
             cls = ad.get("class", "")
             if cls == "card":
-                # Transaction cards on the quotes page carry a stable
-                # tx-N anchor so the ledger can deep-link to one quote.
+                # Transaction cards on the quotes page carry a stable tx-N
+                # anchor, and content cards may carry a slug anchor, so the
+                # ledger and the principles page can deep-link to one card.
                 cid = ad.get("id", "")
                 id_attr = (f' id="{cid}"'
-                           if re.fullmatch(r"tx-[0-9]{1,3}", cid) else "")
+                           if re.fullmatch(r"tx-[0-9]{1,3}", cid)
+                           or re.fullmatch(r"[a-z][a-z0-9-]{0,39}", cid) else "")
                 self.out.append(f'<div class="card"{id_attr}>')
             elif cls == "evsrc":
                 self.out.append('<div class="evsrc">')
@@ -710,7 +719,7 @@ class _Sanitize(HTMLParser):
             # must not emit an empty tag: drop the tag, keep the children.
             keep = []
             for c in ad.get("class", "").split():
-                if c in TEXT_CLASSES and c not in keep:
+                if c in SPAN_CLASSES and c not in keep:
                     keep.append(c)
             big = _phone_big_class(ad.get("style", ""))
             if big and big.strip() not in keep:
@@ -1418,6 +1427,8 @@ CSS = r'''  :root{
   }
   .sitefoot .footbottom a{color:inherit;text-decoration:none;font-size:15px;line-height:1;padding:2px 6px}
   .sitefoot .footbottom a:hover{text-decoration:underline}
+  .sitefoot .footutils{display:flex;align-items:center;gap:clamp(6px,2vw,16px)}
+  .sitefoot .footutils .footrss{font-size:9.5px;letter-spacing:.12em;padding:2px 0}
 
   /* Cyber and Amber: flat paper, no dotted grain. */
   body[data-theme="cyber"],body[data-theme="amber"]{background-image:none}
@@ -1525,6 +1536,18 @@ CSS = r'''  :root{
     .fin-tile .v{font-size:16px}
   }
   @media (max-width:380px){.canvas .fin-tiles{grid-template-columns:1fr}}
+
+  /* ---------- principles: Set in Stone and Bylaws ---------- */
+  .canvas .page-header-line{font-size:clamp(1.05rem,2.4vw,1.3rem);line-height:1.6;color:var(--ink);text-align:center;max-width:62ch;margin-left:auto;margin-right:auto}
+  .canvas .section-intro{color:var(--muted);margin:0 0 1.6em}
+  .canvas .article-kicker{font-size:10px;letter-spacing:.20em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 4px}
+  .canvas .card .article-title{font-size:clamp(1.02rem,2.2vw,1.28rem);line-height:1.3;margin-top:0}
+  .canvas .article-law{font-size:clamp(1.05rem,2vw,1.18rem);line-height:1.55;font-weight:600;color:var(--ink);max-width:62ch}
+  .canvas .chip{display:inline-block;width:.8em;height:.8em;margin-right:.45em;vertical-align:-.04em;background:linear-gradient(135deg,var(--ink),var(--muted));clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .canvas .permalink{text-decoration:none;color:var(--faint);font-size:.65em;margin-left:.35em;vertical-align:.35em;opacity:.35}
+  .canvas .sec:hover .permalink,.canvas .card:hover .permalink{opacity:1}
+  .canvas .permalink:hover{color:var(--accent)}
+
   @media print{
     body,body[data-theme="classic"],body[data-theme="ink"],body[data-theme="cyber"],body[data-theme="amber"],body[data-theme="hotdog"]{
       --paper:#fff;--paper2:#fff;--ink:#000;--ink2:#000;--muted:#333;--faint:#444;
@@ -2971,6 +2994,59 @@ SITE_JS = r'''(function () {
     });
   }
 
+  // ---- Deep links ---------------------------------------------------------
+  // Section ids are lowercase slugs (products.html#lamoka1-dev-brain), but
+  // people share the product name as they know it (#Lamoka1-DEV-BRAIN).
+  // Fragment matching is case-sensitive, so resolve the hash here instead:
+  // fold case and punctuation away on both sides, then scroll. Re-running
+  // after load keeps the section under the sticky nav when images arrive.
+  (function () {
+    function fold(text) {
+      return String(text || "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+    function hashText() {
+      var raw = location.hash.slice(1);
+      try { return decodeURIComponent(raw); } catch (err) { return raw; }
+    }
+    function findTarget() {
+      var text = hashText();
+      if (!text) { return null; }
+      var exact = document.getElementById(text);
+      if (exact) { return exact; }
+      var want = fold(text);
+      if (!want) { return null; }
+      var nodes = document.querySelectorAll("[id]");
+      var i;
+      for (i = 0; i < nodes.length; i++) {
+        if (fold(nodes[i].id) === want) { return nodes[i]; }
+      }
+      // The heading reads "The Lamoka1-DEV-Brain", so accept the leading
+      // "the" too even though the id leaves it out.
+      if (want.indexOf("the-") === 0) {
+        want = want.slice(4);
+        for (i = 0; i < nodes.length; i++) {
+          if (fold(nodes[i].id) === want) { return nodes[i]; }
+        }
+      }
+      return null;
+    }
+    function align() {
+      var target = findTarget();
+      if (!target) { return; }
+      var root = document.documentElement;
+      var previous = root.style.scrollBehavior;
+      // The stylesheet asks for smooth scrolling; a deep link should land
+      // at once, not glide down the whole page.
+      root.style.scrollBehavior = "auto";
+      target.scrollIntoView();
+      root.style.scrollBehavior = previous;
+    }
+    align();
+    window.addEventListener("load", align);
+    window.addEventListener("hashchange", align);
+  })();
+
   // ---- Arrival flash -------------------------------------------------------
   // The burst sets fcWarp just before it navigates; the next page plays one
   // soft ink flash so the arrival feels joined to the click.
@@ -3629,9 +3705,6 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<a class="footrow" href="{html.escape(url)}" target="_blank" rel="noopener">'
         f'<span>{html.escape(label)}</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>'
         for label, url in FOOTER_EXTERNAL_LINKS)
-    row_links += (
-        f'<a class="footrow" href="/{FEED_PATH}">'
-        '<span>RSS</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>')
     footer_block = (
         '<footer class="sitefoot">\n'
         '  <div class="footinner">\n'
@@ -3644,7 +3717,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         + "    </div>\n"
         + '    <div class="footbottom"><span>' + html.escape(tagline)
         + ' <span class="footsmile" aria-hidden="true">:)</span></span>'
-        + '<a href="#top" aria-label="Back to top">&uarr;</a></div>\n'
+        + f'<span class="footutils"><a class="footrss" href="/{FEED_PATH}" aria-label="RSS feed">RSS</a>'
+        + '<a href="#top" aria-label="Back to top">&uarr;</a></span></div>\n'
         + "  </div>\n</footer>\n")
     return (
         "<!DOCTYPE html>\n"
@@ -4484,8 +4558,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('rel="alternate" type="application/rss+xml"' in idx
                and f'href="/{FEED_PATH}"' in idx,
                "pages carry RSS autodiscovery")
-        expect(f'href="/{FEED_PATH}"' in idx and ">RSS</span>" in idx,
-               "the footer carries the RSS link")
+        expect(f'href="/{FEED_PATH}"' in idx and 'class="footrss"' in idx
+               and 'class="footutils"' in idx,
+               "the footer carries the RSS link beside the back-to-top arrow")
         feed_items = []
         if (tmp / FEED_PATH).is_file():
             try:
@@ -4742,8 +4817,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         card_anchor = sanitize('<div class="card" id="tx-71">x</div>')
         expect(card_anchor == '<div class="card" id="tx-71">x</div>',
                "sanitizer keeps the tx-N card anchor")
-        expect('id=' not in sanitize('<div class="card" id="evil">x</div>'),
-               "sanitizer drops a non-tx card id")
+        card_slug = sanitize('<div class="card" id="openness-is-permanent">x</div>')
+        expect(card_slug == '<div class="card" id="openness-is-permanent">x</div>',
+               "sanitizer keeps a slug card anchor for deep links")
+        expect('id=' not in sanitize('<div class="card" id="Bad ID">x</div>'),
+               "sanitizer drops a malformed card id")
         # FIX 2-ish handled in flank check; FIX 3: 150px capped in CSS
         expect(".canvas .t-big{font-size:min(12vw,44px) !important;line-height:1.15}" in idx,
                "40px-or-bigger inline titles carry a phone cap via the t-big class (tuned for ~393px modern phones)")
@@ -5450,9 +5528,19 @@ process.stdout.write(JSON.stringify(out));
         expect("##" not in latest_html and "<li>- " not in latest_html,
                "no raw markdown markers leak into the built news page")
         principles_html = (tmp / "principles.html").read_text(encoding="utf-8")
-        expect('<h2 class="sec" style="font-size:22px"><u>CROS (cost recovery open source)</u></h2>'
-               in principles_html,
-               "the principles page still renders its markdown-sourced heading markup")
+        expect('<h2 id="set-in-stone" class="sec">' in principles_html
+               and '<h2 id="bylaws" class="sec">' in principles_html,
+               "the principles page renders both tiers with their anchors")
+        expect('<div class="card" id="openness-is-permanent">' in principles_html
+               and '<div class="card" id="artificial-intelligence">' in principles_html,
+               "principles article cards keep their deep-link ids")
+        expect('<span class="chip"></span>' in principles_html
+               and '<a href="#set-in-stone" class="permalink">' in principles_html,
+               "principles chips and section permalinks survive sanitizing")
+        pids = re.findall(r'id="([^"]+)"', principles_html)
+        expect(len(pids) == len(set(pids)), "every principles id is unique")
+        expect(set(re.findall(r'href="#([^"]+)"', principles_html)) <= set(pids),
+               "every principles #anchor resolves to an id on the page")
         md_demo = ("# Title\n\nA **bold** and *italic* [link](https://example.com) "
                    "and `code`.\n\n- one\n- two\n\n1. first\n2. second\n\n"
                    "> quote\n\n---\n\n```\n<script>x</script>\n```")

@@ -86,7 +86,7 @@ It is separate from the static preview flow.
 
 ## Publish
 
-- Review changes, then commit/push via GitKraken (agent does not commit/push).
+- Review changes, then commit/push via SourceGit (agent does not commit/push).
 - `gh-pages` publishes the built `site/`.
 
 ## Constraints

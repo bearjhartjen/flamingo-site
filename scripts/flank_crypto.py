@@ -189,6 +189,32 @@ def decrypt_note(key: bytes, num: int, iv: bytes, ct: bytes) -> str:
     return text
 
 
+# ------------------------------------------------------------------- quotes
+def quote_iv(key: bytes, num: int, data: bytes) -> bytes:
+    """Deterministic per-quote IV: HMAC over salt, transaction number and file hash.
+
+    Same idempotence argument as note_iv: re-encrypting the same PDF must
+    produce the same bytes, so repeated syncs are no-ops instead of diffs.
+    """
+    material = (bytes.fromhex(SALT_HEX) + b"FCQuote-iv:"
+                + str(num).encode("ascii") + b":"
+                + hashlib.sha256(data).digest())
+    return hmac.new(key, material, hashlib.sha256).digest()[:16]
+
+
+def encrypt_quote(key: bytes, num: int, data: bytes) -> bytes:
+    """Encrypt one quote PDF. Returns IV (16 bytes) + AES-256-CBC ciphertext."""
+    iv = quote_iv(key, num, data)
+    return iv + _openssl_cbc(key, iv, data)
+
+
+def decrypt_quote(key: bytes, blob: bytes) -> bytes:
+    """Decrypt an encrypt_quote() blob (its first 16 bytes are the IV)."""
+    if len(blob) < 32:
+        raise CryptoError("encrypted quote is too short")
+    return _openssl_cbc(key, blob[:16], blob[16:], decrypt=True)
+
+
 # ------------------------------------------------------------------- parse
 def parse_ledger(text: str):
     """Split the ledger markdown into (number, fields) pairs."""

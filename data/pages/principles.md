@@ -1,12 +1,41 @@
-<div class="card"><h2>Anyone can argue these principles</h2><p>Anyone can argue these principles. They are simply being put up now as general baseline rules and founding constraints. As always, anything can be improved or swapped, we&#x27;re open to new ideas. </p></div>
-<h2 class="sec" style="font-size:22px"><u>CROS (cost recovery open source)</u></h2>
-<p style="font-size:14px">This is a method that shall be used only in specific conditions (such conditions are explained below) by default, everything is open, this model only applies to projects, not general operation. </p>
-<p style="font-size:14px">Starting right off: Developers and the financial management team will vote whether or not that project requires extra support (CROS). This will only need to happen if demand is greater than resources. If resources are greater than demand the project can stay public without heavy consideration. </p>
-<p style="font-size:14px">Devs, financial management (which could be backers) and end users vote on CROS dynamics. Each of those three vote in respective pools, The results from the finance pool, the dev pool, and the user pool can be seen in separate bars (or the default single bar), with extra considerations or notes available for viewing to get more in depth. Then, after everyone can see the other specialists ideas and sway, everyone goes to a final pool, which would just be everyone in one pool voting if the project should be CROS or start open. If the big pooled vote gets tied then there will be further consideration and more in depth opinion, being followed by yet another vote after that one with everyone, but this time more public facing promotion will go out to get more people in. If somehow that ties then the financial side decides on the best path moving forward <span style="letter-spacing:0px">This will be voted on for what makes sense for that specific project. There is a yearly re-vote until it opens. If a yearly re-vote has low turnout, it stays closed. </span>At very least and always, the cost for individual unit sourcing will be released to the public. For R&amp;D, all Flamingo &amp; Cactus finances are open to the public anyways. Other than those financials the specifics will need to be voted on with more specific project centralization. </p>
-<p style="font-size:14px"><span style="letter-spacing:0px">For products we sell direct, the price drops down, the calculation for the opened products pricing is: Fabrication + Components + Assembly + Shipping + Tax (on our side) = Raw cost, then Flamingo and Cactus group takes 1% of the raw cost as profit on every unit sold direct (we take an order from a customer and ship them a fully working product). We take 1% for ourselves on these direct orders only to ensure that we can handle unexpected difficulties, and maintain some financial backing for leverage of new projects and other (reasonable ventures).  </span>Already open work can never be closed.</p>
-<h2 class="sec" style="font-size:22px"><u>Marketing</u></h2>
-<p style="font-size:14px">We think that very &quot;in your face&quot; marketing and advertising is manipulative, in the sense of getting a response by cornering a person. When people come in naturally and look around if they are so inclined, you get a stronger, more passionate base. Most of the time, people like to go with what they came up with themselves, so we aim to encourage a relationship that the consumer/builder base arrives at on their own.</p>
-<p style="font-size:14px">Marketing efforts used by Flamingo and Cactus shall be without fear mongering or making people feel like they need the newest thing. Make a product or service that is so good and has so much to offer that people genuinely want it, on their own accord.</p>
-<p style="font-size:14px">The sale of a product to a customer is not the final interaction. Maintain quality of work and service, and keep the power with the customer. Absolutely no planned obsolescence or degradation of usefulness or features.</p>
-<h2 class="sec" style="font-size:22px"><u>Artificial intelligence</u></h2>
-<p style="font-size:14px">In this group, AI is used as a force multiplier, it may be used for getting tedious work done such as schematic optimization/connection, finding the best components for our requirements, website building and related code creation/optimization, prototype device firmware generation, etc. For us, AI is specifically used to fill in the gaps of experience and resource deficits. We view AI as a program/tool rather than another being. AI is scalable, cheap, and most of all, easily configurable, human agents seldom accommodate all three of those. As a transparent organization, we reject the choice to squeeze users for profit and instead position our goals into making the best experience for everyone. As far as environmental impact goes, with water usage, climate heating, and even high decibel sounds, we do not believe that these are necessarily reasons to cut out all inference, there is very clearly high demand on AI. We think that these issues should be incentive to enhance the technology and fix the discrepancies, be that by data centers in space, streaming inference down, more small weight models with optimization for consumer hardware, or other means available.</p>
+<div class="card"><p class="page-header-line">What you may see here today may not be all of what is up tomorrow. We are constantly growing and improving.</p></div>
+<h2 class="sec" id="set-in-stone"><u>Set in Stone</u><a class="permalink" href="#set-in-stone" aria-label="Permalink to Set in Stone">§</a></h2>
+<p class="section-intro">These rules define the deepest roots of Flamingo &amp; Cactus Group. Amending our constitution requires at least a 75% supermajority. Clarification edits are permitted so long as they absolutely maintain the message.</p>
+<div class="card" id="openness-is-permanent">
+  <p class="article-kicker">Stone · Article 1</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Transparency is forever<a class="permalink" href="#openness-is-permanent" aria-label="Permalink to Transparency is forever">§</a></h2>
+  <p class="article-law">Everything is open by default. Work that is already open can never be closed.</p>
+  <p>Openness is the default state of every project Flamingo &amp; Cactus works on. This is vital for our goals of transparent work, and leads towards making a truly net positive group for the world and many people in it.</p>
+</div>
+<div class="card" id="finances-open">
+  <p class="article-kicker">Stone · Article 2</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Finances stay open<a class="permalink" href="#finances-open" aria-label="Permalink to Finances stay open">§</a></h2>
+  <p class="article-law">All Flamingo &amp; Cactus finances are open to the public, always.</p>
+  <p>All Flamingo and Cactus financial withdrawals and deposits must be released in the Flank ledger, which has to stay easily accessible. Adding explanatory notes is not required for privacy reasons, though at least some explanation is appreciated. Attaching quotes is very helpful for outside viewers. New entries must be recorded within 50 days.</p>
+</div>
+<div class="card" id="no-planned-obsolescence">
+  <p class="article-kicker">Stone · Article 3</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>No planned obsolescence<a class="permalink" href="#no-planned-obsolescence" aria-label="Permalink to No planned obsolescence">§</a></h2>
+  <p class="article-law">Keep the power with the user. Never degrade a product on purpose.</p>
+  <p>The sale of a product is not the final interaction. Maintain quality of work and service, and absolutely no planned obsolescence or degradation of usefulness or feature.</p>
+</div>
+<h2 class="sec" id="bylaws"><u>Bylaws</u><a class="permalink" href="#bylaws" aria-label="Permalink to Bylaws">§</a></h2>
+<p class="section-intro">The everyday laws. Plain rules for how things actually run day to day. These rules require a lower 50%+ total vote to change. A tie means no change. Low turnout means no change.</p>
+<div class="card" id="direct-sale-pricing">
+  <p class="article-kicker">Bylaw · Article 1</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Direct-sale pricing<a class="permalink" href="#direct-sale-pricing" aria-label="Permalink to Direct-sale pricing">§</a></h2>
+  <p class="article-law">When we sell a finished product direct, the price is raw cost plus 1%.</p>
+  <p>Raw cost = Fabrication + Components + Assembly + Shipping + Tax (on our side). Flamingo &amp; Cactus then takes 1% of the raw cost per unit sold direct, so unexpected difficulties can be handled and there is financial backing for new projects. This is a Bylaw, not Stone: if circumstances change significantly, without major aversion.</p>
+</div>
+<div class="card" id="marketing">
+  <p class="article-kicker">Bylaw · Article 2</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Marketing<a class="permalink" href="#marketing" aria-label="Permalink to Marketing">§</a></h2>
+  <p class="article-law">No fear. No pressure. Make something good enough that people want it on their own.</p>
+  <p>Very “in your face” marketing is manipulative. It corners a person into a response. When people come in naturally, you get a stronger, more passionate base. Marketing shall be without fear-mongering and without making people feel they need the newest thing. The sale is not the final interaction. We must maintain our standards of quality and respect throughout the usage of our products.</p>
+</div>
+<div class="card" id="artificial-intelligence">
+  <p class="article-kicker">Bylaw · Article 3</p>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Artificial intelligence<a class="permalink" href="#artificial-intelligence" aria-label="Permalink to Artificial intelligence">§</a></h2>
+  <p class="article-law">AI is a tool we use to fill gaps: experience, resources, tedious work. Not a replacement for creativity and passion.</p>
+  <p>AI may be used for schematic optimization/connection, finding the best components, website building and related code, prototype firmware generation, and the like. It is scalable, cheap, and easily configurable. As a transparent organization we reject squeezing users for profit and aim for the best experience for everyone. This is more easily achieved with advanced tools and resources.</p>
+</div>

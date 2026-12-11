@@ -50,6 +50,59 @@
     });
   }
 
+  // ---- Deep links ---------------------------------------------------------
+  // Section ids are lowercase slugs (products.html#lamoka1-dev-brain), but
+  // people share the product name as they know it (#Lamoka1-DEV-BRAIN).
+  // Fragment matching is case-sensitive, so resolve the hash here instead:
+  // fold case and punctuation away on both sides, then scroll. Re-running
+  // after load keeps the section under the sticky nav when images arrive.
+  (function () {
+    function fold(text) {
+      return String(text || "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+    function hashText() {
+      var raw = location.hash.slice(1);
+      try { return decodeURIComponent(raw); } catch (err) { return raw; }
+    }
+    function findTarget() {
+      var text = hashText();
+      if (!text) { return null; }
+      var exact = document.getElementById(text);
+      if (exact) { return exact; }
+      var want = fold(text);
+      if (!want) { return null; }
+      var nodes = document.querySelectorAll("[id]");
+      var i;
+      for (i = 0; i < nodes.length; i++) {
+        if (fold(nodes[i].id) === want) { return nodes[i]; }
+      }
+      // The heading reads "The Lamoka1-DEV-Brain", so accept the leading
+      // "the" too even though the id leaves it out.
+      if (want.indexOf("the-") === 0) {
+        want = want.slice(4);
+        for (i = 0; i < nodes.length; i++) {
+          if (fold(nodes[i].id) === want) { return nodes[i]; }
+        }
+      }
+      return null;
+    }
+    function align() {
+      var target = findTarget();
+      if (!target) { return; }
+      var root = document.documentElement;
+      var previous = root.style.scrollBehavior;
+      // The stylesheet asks for smooth scrolling; a deep link should land
+      // at once, not glide down the whole page.
+      root.style.scrollBehavior = "auto";
+      target.scrollIntoView();
+      root.style.scrollBehavior = previous;
+    }
+    align();
+    window.addEventListener("load", align);
+    window.addEventListener("hashchange", align);
+  })();
+
   // ---- Arrival flash -------------------------------------------------------
   // The burst sets fcWarp just before it navigates; the next page plays one
   // soft ink flash so the arrival feels joined to the click.

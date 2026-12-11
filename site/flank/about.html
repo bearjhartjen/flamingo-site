@@ -201,13 +201,21 @@
 
   /* ---------- lock ---------- */
   table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
-  .lockbox{margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted)}
+  table.locked tr.priv td.notes .notetext a.lockedquote{visibility:hidden}
+  a.quotelink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  /* Sticky so the passcode box is always in reach, even when a link lands
+     you on a row far above it. */
+  .lockbox{
+    margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted);
+    position:sticky;bottom:0;z-index:5;background:var(--paper);
+    padding:10px 0 8px;border-top:1px solid var(--rule);
+  }
   .lockbox input{
-    font:14px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
-    border:1px solid var(--rule);border-radius:2px;padding:7px 10px;width:130px;margin:8px 0 0;
+    font:15px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
+    border:1px solid var(--rule);border-radius:2px;padding:10px 12px;width:150px;margin:8px 0 0;
   }
   .lockbox input:focus{outline:2px solid var(--ink);outline-offset:-1px}
-  .lockbox .btn{margin-left:8px}
+  .lockbox .btn{margin-left:8px;padding:10px 16px}
   .lockmsg{min-height:18px;font-size:12.5px;color:var(--down);margin-top:6px}
 
   /* ---------- prose pages (about / 404) ---------- */
@@ -252,12 +260,17 @@
     .count{margin-left:0;width:100%;text-align:right}
     .mainsite{top:8px;left:8px;font-size:11px;padding:6px 9px}
     td.notes{font-size:12.5px}
+    /* silver and gold are the least used columns on a phone; dropping them
+       brings the notes column (with its Quote link) close to the screen */
+    #ledger th:nth-child(6),#ledger td:nth-child(6),
+    #ledger th:nth-child(7),#ledger td:nth-child(7){display:none}
+    #ledger{min-width:560px}
   }
 
   @media print{
     body{background:#fff;font-size:11pt}
     .page{max-width:none;padding:0}
-    .toolbar,.chartblock,.chartfallback,.caption,.btn{display:none}
+    .toolbar,.chartblock,.chartfallback,.caption,.btn,.lockbox{display:none}
     thead th{position:static}
     tbody tr{break-inside:avoid}
   }
@@ -336,21 +349,26 @@
     a connection; without one it shows the last price seen.</p>
 
     <h2>Why some transaction notes are locked</h2>
-    <p>Most of the ledger is public, but the notes on 29 transactions
+    <p>Most of the ledger is public, but the notes on 30 transactions
     name real people. Those notes are not merely hidden &mdash; they are stored
     <b>encrypted</b>. The repo copy of the ledger and this page carry them only
     as AES-256 ciphertext; the readable text exists solely in the owner&rsquo;s
-    local copy of the ledger file. Until the password is entered, those rows
+    local copy of the ledger file. Until the passcode is entered, those rows
     load blurred.</p>
-    <p>The box below the table takes the password, runs it through PBKDF2
-    (600,000 rounds) in the browser to derive the AES key, and decrypts the
-    notes on the spot &mdash; a wrong password simply fails. The unlocked state
-    lasts for that browser tab only; a fresh visit locks again. The password is
-    never stored in the page, the repo, or the published site. Amounts, dates
-    and balances stay public on every row. One honest limit: the protection is
-    only as strong as the password behind it &mdash; this stops casual visitors
-    and a reader of the page source, not someone willing to brute-force a
-    short password offline against the encrypted text.</p>
+    <p>The box at the bottom of the screen takes the passcode, runs it through
+    PBKDF2 (600,000 rounds) in the browser to derive the AES key, and decrypts
+    the notes on the spot &mdash; a wrong passcode simply fails. The unlocked
+    state lasts for that browser tab only; a fresh visit locks again. The
+    passcode is never stored in the page, the repo, or the published site.
+    Amounts, dates and balances stay public on every row. One honest limit: the
+    protection is only as strong as the passcode behind it &mdash; this stops
+    casual visitors and a reader of the page source, not someone willing to
+    brute-force a short passcode offline against the encrypted text.</p>
+    <p>A quote receipt attached to a private transaction is locked the same
+    way. Its PDF is stored encrypted in the repository, the quote link is
+    blurred until the passcode is entered, and the file is decrypted in the
+    browser only &mdash; the encrypted blob is never served as a readable
+    PDF.</p>
   </div>
 
   <footer>

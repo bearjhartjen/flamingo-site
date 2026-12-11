@@ -23,20 +23,20 @@
     {
       "slug": "financials",
       "nav": "Financials",
-      "title": "Financials | Flamingo & Cactus",
-      "description": "Every Flamingo & Cactus transaction, published in The Flank ledger. Private notes stay encrypted."
+      "title": "Financials and The Flank | Flamingo & Cactus",
+      "description": "Every Flamingo & Cactus transaction in The Flank ledger, plus money in and out by month. Private notes stay encrypted."
     },
     {
       "slug": "products",
       "nav": "Products",
-      "title": "Lamoka1/2 open-source inverter | Flamingo & Cactus",
-      "description": "The Lamoka1/2 open inverter (12 V DC in, 120 V AC out) and the Lamoka1-DEV-Brain development board, with open hardware and firmware."
+      "title": "Products | Flamingo & Cactus",
+      "description": "Hardware from Flamingo & Cactus, with open designs, firmware, and files for everything we build."
     },
     {
       "slug": "principles",
       "nav": "Principles",
       "title": "Principles | Flamingo & Cactus",
-      "description": "The founding rules of Flamingo & Cactus: cost-recovery open source, who votes, and what can never be closed."
+      "description": "The rules Flamingo & Cactus is built on: openness by default, Set in Stone, and the everyday Bylaws."
     },
     {
       "slug": "people",
@@ -48,7 +48,7 @@
       "slug": "latest",
       "nav": "Latest",
       "title": "Latest, and even greatest | Flamingo & Cactus",
-      "description": "News and progress on the Lamoka1/2 and the rest of the Flamingo & Cactus work.",
+      "description": "News, progress notes, and announcements from Flamingo & Cactus.",
       "heading": "",
       "hidden": true,
       "badge": "star"
@@ -77,14 +77,14 @@
     {
       "slug": "issues",
       "nav": "Issues",
-      "title": "Issues and cost notes | Flamingo & Cactus",
-      "description": "Cost and sourcing problems on the Lamoka1/2, written down as they happened."
+      "title": "Issues and notes | Flamingo & Cactus",
+      "description": "Cost, sourcing, and engineering problems Flamingo & Cactus ran into, written down as they happened."
     },
     {
       "slug": "giscus",
       "nav": "Giscus-ting",
       "title": "Giscus-ting | Flamingo & Cactus",
-      "description": "The open Flamingo & Cactus forum, hosted by GitHub Discussions. Ask about the Lamoka1/2, the DEV-Brain, or the open books."
+      "description": "The open Flamingo & Cactus forum, hosted by GitHub Discussions. Ask about products, projects, or the open books."
     },
     {
       "slug": "settings",
@@ -98,7 +98,7 @@
       "slug": "promotional",
       "nav": "Promotional",
       "title": "Promotional materials | Flamingo & Cactus",
-      "description": "Lamoka1 flyers, spec sheets, and promotional PDFs from the Flamingo & Cactus booth.",
+      "description": "Flyers, spec sheets, and promotional PDFs from the Flamingo & Cactus booth.",
       "heading": "",
       "hidden": true
     },
