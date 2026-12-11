@@ -278,7 +278,7 @@ only appear for the fixed slugs in `FOOTER_LINKS` in `build.py`.
 ### Deep links
 
 Any heading or card can carry a stable slug id, and the page links to it
-with `#slug`. Cards keep ids like `id="openness-is-permanent"` through the
+with `#slug`. Cards keep ids like `id="transparency-is-forever"` through the
 sanitizer, and `.canvas [id]` has `scroll-margin-top` so the target lands
 below the sticky menu. Keep ids unique on the page. The Principles page is
 the reference: Set in Stone and Bylaws tiers, each article a card with its

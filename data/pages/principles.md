@@ -1,15 +1,15 @@
 <div class="card"><p class="page-header-line">What you may see here today may not be all of what is up tomorrow. We are constantly growing and improving.</p></div>
 <h2 class="sec" id="set-in-stone"><u>Set in Stone</u><a class="permalink" href="#set-in-stone" aria-label="Permalink to Set in Stone">§</a></h2>
 <p class="section-intro">These rules define the deepest roots of Flamingo &amp; Cactus Group. Amending our constitution requires at least a 75% supermajority. Clarification edits are permitted so long as they absolutely maintain the message.</p>
-<div class="card" id="openness-is-permanent">
+<div class="card" id="transparency-is-forever">
   <p class="article-kicker">Stone · Article 1</p>
-  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Transparency is forever<a class="permalink" href="#openness-is-permanent" aria-label="Permalink to Transparency is forever">§</a></h2>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Transparency is forever<a class="permalink" href="#transparency-is-forever" aria-label="Permalink to Transparency is forever">§</a></h2>
   <p class="article-law">Everything is open by default. Work that is already open can never be closed.</p>
   <p>Openness is the default state of every project Flamingo &amp; Cactus works on. This is vital for our goals of transparent work, and leads towards making a truly net positive group for the world and many people in it.</p>
 </div>
-<div class="card" id="finances-open">
+<div class="card" id="finances-stay-open">
   <p class="article-kicker">Stone · Article 2</p>
-  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Finances stay open<a class="permalink" href="#finances-open" aria-label="Permalink to Finances stay open">§</a></h2>
+  <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Finances stay open<a class="permalink" href="#finances-stay-open" aria-label="Permalink to Finances stay open">§</a></h2>
   <p class="article-law">All Flamingo &amp; Cactus finances are open to the public, always.</p>
   <p>All Flamingo and Cactus financial withdrawals and deposits must be released in the Flank ledger, which has to stay easily accessible. Adding explanatory notes is not required for privacy reasons, though at least some explanation is appreciated. Attaching quotes is very helpful for outside viewers. New entries must be recorded within 50 days.</p>
 </div>

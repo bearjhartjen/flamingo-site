@@ -4817,8 +4817,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         card_anchor = sanitize('<div class="card" id="tx-71">x</div>')
         expect(card_anchor == '<div class="card" id="tx-71">x</div>',
                "sanitizer keeps the tx-N card anchor")
-        card_slug = sanitize('<div class="card" id="openness-is-permanent">x</div>')
-        expect(card_slug == '<div class="card" id="openness-is-permanent">x</div>',
+        card_slug = sanitize('<div class="card" id="transparency-is-forever">x</div>')
+        expect(card_slug == '<div class="card" id="transparency-is-forever">x</div>',
                "sanitizer keeps a slug card anchor for deep links")
         expect('id=' not in sanitize('<div class="card" id="Bad ID">x</div>'),
                "sanitizer drops a malformed card id")
@@ -5531,7 +5531,7 @@ process.stdout.write(JSON.stringify(out));
         expect('<h2 id="set-in-stone" class="sec">' in principles_html
                and '<h2 id="bylaws" class="sec">' in principles_html,
                "the principles page renders both tiers with their anchors")
-        expect('<div class="card" id="openness-is-permanent">' in principles_html
+        expect('<div class="card" id="transparency-is-forever">' in principles_html
                and '<div class="card" id="artificial-intelligence">' in principles_html,
                "principles article cards keep their deep-link ids")
         expect('<span class="chip"></span>' in principles_html
