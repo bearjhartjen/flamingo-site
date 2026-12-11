@@ -236,7 +236,8 @@ ALLOWED_TAGS = {"p", "h1", "h2", "h3", "br", "strong", "b", "em", "i", "u", "s",
                 "ul", "ol", "li", "a", "img", "blockquote", "hr", "div", "span",
                 "table", "thead", "tbody", "tr", "th", "td"}
 DROP_WITH_CONTENT = {"script", "style", "form", "iframe", "object", "embed"}
-IMG_CLASSES = {"secimg", "small", "medium", "utill", "full", "ileft", "iright", "icenter"}
+IMG_CLASSES = {"secimg", "small", "medium", "utill", "full", "ileft", "iright", "icenter",
+               "oshw-mark"}
 # Text size / colour classes. Sizes work on blocks and inline spans; colours
 # are the same set. Anything not listed here (other than "ac"/"ar", below) is
 # dropped. Inline styles are dropped except strictly validated `color`
@@ -248,6 +249,8 @@ SIZE_CLASSES = {"t-tiny", "t-small", "t-large", "t-huge", "t-giant"}
 COLOR_CLASSES = {"c-muted", "c-red", "c-blue", "c-green", "c-gold"}
 TEXT_CLASSES = SIZE_CLASSES | COLOR_CLASSES | {
     "li-date", "article-kicker", "article-law", "section-intro", "page-header-line"}
+# Layout wrappers that keep their class on a block tag (see the CSS constant).
+LAYOUT_CLASSES = {"order-cta"}
 # Classes kept on inline spans: text styles plus the principles article chip.
 SPAN_CLASSES = TEXT_CLASSES | {"chip"}
 # A section heading written as a real h1/h2/h3 keeps the serif look
@@ -754,7 +757,7 @@ class _Sanitize(HTMLParser):
                     if "ar" not in keep:
                         keep.append("ar")
                 for c in ad.get("class", "").split():
-                    if c in TEXT_CLASSES | SECTION_CLASSES and c not in keep:
+                    if c in TEXT_CLASSES | SECTION_CLASSES | LAYOUT_CLASSES and c not in keep:
                         keep.append(c)
                 big = _phone_big_class(ad.get("style", ""))
                 if big and big.strip() not in keep:
@@ -1089,6 +1092,18 @@ CSS = r'''  :root{
   }
   .canvas a.btn:visited{color:var(--ink)}
   .canvas a.btn:hover{background:var(--ink);color:var(--paper)}
+  /* OSHW certification mark: beside the order button on desktop, above it
+     on phones. The mark is graphite+coral, so the dark themes show the
+     allowed white monochrome version. */
+  .canvas .order-cta{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:14px}
+  .canvas .order-cta .btn{margin:0}
+  .canvas .order-cta .oshw-mark{display:block;height:48px;width:auto}
+  .canvas .order-cta a:not(.btn){display:block;line-height:0}
+  .canvas .order-cta a:not(.btn):hover .oshw-mark{opacity:.72}
+  .canvas .order-cta a:not(.btn):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  body[data-theme="ink"] .canvas .order-cta .oshw-mark,
+  body[data-theme="cyber"] .canvas .order-cta .oshw-mark,
+  body[data-theme="amber"] .canvas .order-cta .oshw-mark{filter:brightness(0) invert(1)}
   /* PCBWay order button: one solid accent block, still the loudest link. */
   .canvas a.btn[href*="pcbway.com/project/shareproject/"]{
     border:1px solid var(--accent);border-radius:0;background:var(--accent);color:var(--paper);
@@ -1517,6 +1532,8 @@ CSS = r'''  :root{
     .evcal{padding:12px 10px 6px}
     .canvas a.btn[style],.canvas a.bigbtn[style]{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important}
     .canvas a.btn[style]{display:block!important;width:fit-content!important;height:auto!important;margin:12px auto!important;padding:12px 24px!important;text-align:center}
+    .canvas .order-cta{flex-direction:column-reverse;gap:10px}
+    .canvas .order-cta .oshw-mark{height:56px}
     .canvas a.bigbtn[style]{width:fit-content!important;height:auto!important;max-width:100%!important;margin:20px auto!important}
     .canvas .t-big{font-size:min(12vw,44px) !important;line-height:1.15}
     .canvas img.small{width:140px}
@@ -5512,8 +5529,10 @@ process.stdout.write(JSON.stringify(out));
                in products_html
                and "micro SD card connectivity" in products_html,
                "the U-till explanation is present")
-        expect('<h2 id="u-till" class="display">U-till<a href="#top" class="permalink">§</a></h2>' in products_html
-               and products_html.count('<a href="#top" class="permalink">§</a>') == 3
+        expect('<h2 id="u-till" class="display">U-till<a href="#u-till" class="permalink">§</a></h2>' in products_html
+               and all(f'<a href="#{anchor}" class="permalink">§</a>' in products_html
+                       for anchor in ("u-till", "lamoka1-2", "lamoka1-dev-brain"))
+               and '<a href="#top" class="permalink">' not in products_html
                and '<h2 class="display">The U-till</h2>' not in products_html,
                "the U-till heading is just U-till")
         expect(products_html.find('<h2 id="u-till" class="display">U-till') != -1
@@ -5526,6 +5545,11 @@ process.stdout.write(JSON.stringify(out));
         expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
                and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,
                "the DEV-Brain Order now button survives exactly once, unchanged")
+        expect(products_html.count('class="oshw-mark"') == 1
+               and 'src="uploads/oshw-certification-mark.png"' in products_html
+               and '<p class="ac order-cta">' in products_html
+               and '<a href="https://certification.oshwa.org/us002890.html" target="_blank" rel="noopener"><img' in products_html,
+               "the OSHW certification mark links to the OSHWA certification record")
         latest_html = (tmp / "latest.html").read_text(encoding="utf-8")
         expect(page_source_path(pages_dir, "latest").suffix == ".md"
                and "<h1 class=\"t-giant\">Latest, and even greatest</h1>" in latest_html
