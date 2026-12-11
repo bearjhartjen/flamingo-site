@@ -3736,7 +3736,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<link rel="alternate" type="application/rss+xml" title="{html.escape(title, quote=True)} Latest (RSS)" href="/{FEED_PATH}">\n'
         f'<link rel="icon" type="image/png" href="{favicon_uri}">\n'
         f'<link rel="apple-touch-icon" sizes="512x512" href="{touch_icon_uri}">\n'
-        '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>\n'
+        '<link rel="preconnect" href="https://raw.githubusercontent.com">\n'
         f'<meta property="og:title" content="{html.escape(page_title, quote=True)}">\n'
         f'<meta property="og:description" content="{html.escape(desc, quote=True)}">\n'
         f'<meta property="og:type" content="website">\n'
@@ -3754,7 +3754,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         "\n"
         '  <div class="masthead">\n'
         f'    <a class="logolink" href="index.html" aria-label="Go to the main page"><img class="logo-base" src="{logo_uri}" alt="Flamingo and Cactus" width="{logo_px}" height="{logo_px}" fetchpriority="high">'
-        + (f'<img class="logo-cyber" src="{cyber_logo_uri}" alt="" aria-hidden="true" width="{logo_px}" height="{logo_px}" fetchpriority="high">' if cyber_logo_uri else '')
+        + (f'<img class="logo-cyber" src="{cyber_logo_uri}" alt="" aria-hidden="true" width="{logo_px}" height="{logo_px}" loading="lazy">' if cyber_logo_uri else '')
         + '</a>\n'
         + (f"    <h1>{html.escape(masthead_title)}</h1>\n" if slug == "index"
            else f'    <p class="sitetitle">{html.escape(masthead_title)}</p>\n')
