@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /flank/
 Sitemap: https://flamingoandcactus.com/sitemap.xml
