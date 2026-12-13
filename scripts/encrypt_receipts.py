@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-Encrypt the private quote PDFs for the Flank's locked quotes.
+Encrypt the private receipt PDFs for the Flank's locked receipts.
 
-    python3 scripts/encrypt_quotes.py            # encrypt (default)
-    python3 scripts/encrypt_quotes.py --check    # roundtrip-verify, write nothing
+    python3 scripts/encrypt_receipts.py            # encrypt (default)
+    python3 scripts/encrypt_receipts.py --check    # roundtrip-verify, write nothing
 
-The plaintext quote PDFs for private transactions live OUTSIDE the
-repository, in ~/.config/flamingo-site/quotes/ (next to the notes
-passphrase keyfile), named like the public ones: quote-tx-<n>-<vendor>.pdf.
+The plaintext receipt PDFs for private transactions live OUTSIDE the
+repository, in ~/.config/flamingo-site/receipts/ (next to the notes
+passphrase keyfile), named like the public ones: receipt-tx-<n>-<vendor>.pdf.
 This script reads each one, encrypts it with the same passphrase that locks
 the private notes (AES-256-CBC, deterministic IV so repeated runs are
 no-ops), and writes assets/uploads/<name>.fcenc into the repo. The IV is the
 first 16 bytes of that file; scripts/build_flank.py reads it and hands it to
 the page, which decrypts the PDF in the browser after the password unlock.
-A quote for a public transaction is refused: those belong in the repo as
-plain PDFs, attached like every other quote.
+A receipt for a public transaction is refused: those belong in the repo as
+plain PDFs, attached like every other receipt.
 """
 
 import argparse
@@ -26,11 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flank_crypto as fc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = Path.home() / ".config" / "flamingo-site" / "quotes"
+SOURCE = Path.home() / ".config" / "flamingo-site" / "receipts"
 UPLOADS = ROOT / "assets" / "uploads"
 DESKTOP = Path.home() / "Desktop" / "The Flank.md"
 
-NAME_RE = re.compile(r"^quote-tx-(\d+)-[a-z0-9]+\.pdf$")
+NAME_RE = re.compile(r"^receipt-tx-(\d+)-[a-z0-9]+\.pdf$")
 
 
 def private_txs(ledger: Path) -> set:
@@ -45,19 +45,19 @@ def private_txs(ledger: Path) -> set:
 
 def source_files():
     if not SOURCE.is_dir():
-        raise SystemExit(f"quote source directory not found: {SOURCE}")
+        raise SystemExit(f"receipt source directory not found: {SOURCE}")
     files = []
-    for p in sorted(SOURCE.glob("quote-tx-*.pdf")):
+    for p in sorted(SOURCE.glob("receipt-tx-*.pdf")):
         m = NAME_RE.match(p.name)
         if not m:
-            raise SystemExit(f"unexpected quote filename: {p.name}")
+            raise SystemExit(f"unexpected receipt filename: {p.name}")
         files.append((int(m.group(1)), p))
     return files
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(
-        description="Encrypt the private quote PDFs into assets/uploads/*.fcenc."
+        description="Encrypt the private receipt PDFs into assets/uploads/*.fcenc."
     )
     ap.add_argument("--keyfile", type=Path, default=fc.KEYFILE,
                     help="passphrase keyfile (default: %(default)s)")
@@ -68,11 +68,11 @@ def main(argv=None):
     sources = source_files()
     priv = private_txs(DESKTOP)
 
-    # A private quote's plaintext must never sit in the repo uploads.
+    # A private receipt's plaintext must never sit in the repo uploads.
     leaks = [p.name for _, p in sources if (UPLOADS / p.name).is_file()]
     if leaks:
         raise SystemExit(
-            "plaintext private quote(s) found in assets/uploads: " + ", ".join(leaks)
+            "plaintext private receipt(s) found in assets/uploads: " + ", ".join(leaks)
             + "\nmove them to " + str(SOURCE) + " first; the repo holds ciphertext only"
         )
 
@@ -83,10 +83,10 @@ def main(argv=None):
         if num not in priv:
             raise SystemExit(
                 f"{path.name}: transaction {num} is not private in the ledger; "
-                "public quotes belong in assets/uploads as plain PDFs"
+                "public receipts belong in assets/uploads as plain PDFs"
             )
         data = path.read_bytes()
-        blob = fc.encrypt_quote(key, num, data)
+        blob = fc.encrypt_receipt(key, num, data)
         dest = UPLOADS / (path.name + ".fcenc")
         if args.check:
             if not dest.is_file():
@@ -97,7 +97,7 @@ def main(argv=None):
                 print(f"FAIL  {dest.name}: not the encryption of {path.name}")
                 ok = False
                 continue
-            if fc.decrypt_quote(key, dest.read_bytes()) != data:
+            if fc.decrypt_receipt(key, dest.read_bytes()) != data:
                 print(f"FAIL  {dest.name}: does not decrypt back to {path.name}")
                 ok = False
                 continue
@@ -112,9 +112,9 @@ def main(argv=None):
     if args.check:
         if not ok:
             raise SystemExit("check FAILED")
-        print("check passed: every locked quote decrypts back to its private source")
+        print("check passed: every locked receipt decrypts back to its private source")
     else:
-        print(f"encrypted {written} quote(s)")
+        print(f"encrypted {written} receipt(s)")
     return 0
 
 

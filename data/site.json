@@ -59,6 +59,7 @@
       "title": "Feedback | Flamingo & Cactus",
       "description": "Tell Flamingo & Cactus what you think, or ask for a different angle.",
       "hidden": true,
+      "noindex": true,
       "badge": "gem"
     },
     {
@@ -92,7 +93,8 @@
       "title": "Settings | Flamingo & Cactus",
       "description": "Choose the site theme and appearance for this device.",
       "heading": "",
-      "hidden": true
+      "hidden": true,
+      "noindex": true
     },
     {
       "slug": "promotional",
@@ -103,9 +105,9 @@
       "hidden": true
     },
     {
-      "slug": "quotes",
-      "nav": "Quotes",
-      "title": "Quotes | Flamingo & Cactus",
+      "slug": "receipts",
+      "nav": "Receipts",
+      "title": "Receipts | Flamingo & Cactus",
       "description": "The receipts behind The Flank ledger, one PDF per transaction.",
       "heading": "",
       "hidden": true

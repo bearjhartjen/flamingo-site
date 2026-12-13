@@ -1,4 +1,4 @@
-<p class="ac"><a href="flank/index.html" class="btn">The Flank</a></p>
+<p class="ac"><a href="flank/" class="btn">The Flank</a></p>
 
 <div class="card">
 <h2>Every transaction is public</h2>

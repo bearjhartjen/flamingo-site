@@ -11,7 +11,7 @@
   <p class="article-kicker">Stone · Article 2</p>
   <h2 class="article-title"><span class="chip" aria-hidden="true"></span>Finances stay open<a class="permalink" href="#finances-stay-open" aria-label="Permalink to Finances stay open">§</a></h2>
   <p class="article-law">All Flamingo &amp; Cactus finances are open to the public, always.</p>
-  <p>All Flamingo and Cactus financial withdrawals and deposits must be released in the Flank ledger, which has to stay easily accessible. Adding explanatory notes is not required for privacy reasons, though at least some explanation is appreciated. Attaching quotes is very helpful for outside viewers. New entries must be recorded within 50 days.</p>
+  <p>All Flamingo and Cactus financial withdrawals and deposits must be released in the Flank ledger, which has to stay easily accessible. Adding explanatory notes is not required for privacy reasons, though at least some explanation is appreciated. Attaching receipts is very helpful for outside viewers. New entries must be recorded within 50 days.</p>
 </div>
 <div class="card" id="no-planned-obsolescence">
   <p class="article-kicker">Stone · Article 3</p>

@@ -31,7 +31,7 @@
 
 <p>[github-stats:bearjhartjen/Lamoka1-half]</p>
 
-<h2 class="display" id="lamoka1-dev-brain">The Lamoka1-DEV-Brain<a class="permalink" href="#lamoka1-dev-brain">§</a></h2>
+<h2 class="display" id="Lamoka1-DEV-BRAIN">The Lamoka1-DEV-Brain<a class="permalink" href="#Lamoka1-DEV-BRAIN">§</a></h2>
 
 <p class="ac"><img class="secimg medium icenter" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp" alt="Top view of the Lamoka1-DEV-Brain development board"></p>
 
@@ -48,4 +48,4 @@
 
 <hr>
 
-<p class="ac"><span style="font-size:16px">Please note that our projects and products go through revolving improvement, what you see today may not reflect tomorrows prospects. If you have any suggestions or comments, we&#x27;d love to hear them.</span></p>
+<p class="ac"><span style="font-size:16px">Please note that our projects and products go through revolving improvement, what you see today may not reflect tomorrow&#x27;s prospects. If you have any suggestions or comments, we&#x27;d love to hear them.</span></p>

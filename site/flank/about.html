@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About &mdash; The Flank Ledger</title>
-<meta name="robots" content="noindex">
+<meta name="description" content="How The Flank ledger works: what the public transactions show, how private notes stay encrypted, and how the silver and gold spot flags are fed.">
+<link rel="canonical" href="https://flamingoandcactus.com/flank/about.html">
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
   :root{
@@ -191,8 +192,8 @@
   td.silver{white-space:nowrap;color:var(--gold)}
   td.notes{color:var(--ink2);font-size:13.5px;line-height:1.45}
   a.txref{color:var(--link);text-decoration:underline}
-  a.quotelink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
-  a.quotelink:hover{text-decoration-thickness:2px}
+  a.receiptlink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
+  a.receiptlink:hover{text-decoration-thickness:2px}
   tbody tr.flash{background:#fff3bf}
   .with{color:var(--down)}
   .dep{color:var(--up)}
@@ -208,22 +209,20 @@
 
   /* ---------- lock ---------- */
   table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
-  table.locked tr.priv td.notes .notetext a.lockedquote{visibility:hidden}
-  a.quotelink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  /* Sticky so the passcode box is always in reach, even when a link lands
-     you on a row far above it. */
+  table.locked tr.priv td.notes .notetext a.lockedreceipt{visibility:hidden}
+  a.receiptlink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  /* A quiet one-liner under the table: no sticky bar, no big box. */
   .lockbox{
-    margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted);
-    position:sticky;bottom:0;z-index:5;background:var(--paper);
-    padding:10px 0 8px;border-top:1px solid var(--rule);
+    margin:10px 0 0;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;
+    font:11.5px "Helvetica Neue",Arial,sans-serif;color:var(--faint);
   }
   .lockbox input{
-    font:15px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
-    border:1px solid var(--rule);border-radius:2px;padding:10px 12px;width:150px;margin:8px 0 0;
+    font:12px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:2px;
+    border:1px solid var(--rule2);border-radius:2px;padding:3px 6px;width:110px;
   }
   .lockbox input:focus{outline:2px solid var(--ink);outline-offset:-1px}
-  .lockbox .btn{margin-left:8px;padding:10px 16px}
-  .lockmsg{min-height:18px;font-size:12.5px;color:var(--down);margin-top:6px}
+  .lockbox .btn{margin-left:0;padding:3px 9px;font-size:11px;letter-spacing:.4px}
+  .lockmsg{flex-basis:100%;text-align:center;font-size:11.5px;color:var(--down)}
 
   /* ---------- prose pages (about / 404) ---------- */
   .prose{max-width:760px;margin:8px auto 0;font-size:15px;line-height:1.65}
@@ -268,7 +267,7 @@
     .mainsite{top:8px;left:8px;font-size:11px;padding:6px 9px}
     td.notes{font-size:12.5px}
     /* silver and gold are the least used columns on a phone; dropping them
-       brings the notes column (with its Quote link) close to the screen */
+       brings the notes column (with its Receipt link) close to the screen */
     #ledger th:nth-child(6),#ledger td:nth-child(6),
     #ledger th:nth-child(7),#ledger td:nth-child(7){display:none}
     #ledger{min-width:560px}
@@ -371,8 +370,8 @@
     protection is only as strong as the passcode behind it &mdash; this stops
     casual visitors and a reader of the page source, not someone willing to
     brute-force a short passcode offline against the encrypted text.</p>
-    <p>A quote receipt attached to a private transaction is locked the same
-    way. Its PDF is stored encrypted in the repository, the quote link is
+    <p>A receipt attached to a private transaction is locked the same
+    way. Its PDF is stored encrypted in the repository, the receipt link is
     blurred until the passcode is entered, and the file is decrypted in the
     browser only &mdash; the encrypted blob is never served as a readable
     PDF.</p>

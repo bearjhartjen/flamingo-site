@@ -67,7 +67,7 @@ LATEST_ENTRY_RE = re.compile(r"^-\s+(\d{1,2})-(\d{1,2})-(\d{4}),\s*(.+)$")
 THEMES = ("classic", "ink", "cyber", "amber", "hotdog")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 # What may be copied from assets/uploads/ to the live site. Pictures, PDFs
-# and the Flank's encrypted quote blobs (.fcenc, ciphertext only): anything
+# and the Flank's encrypted receipt blobs (.fcenc, ciphertext only): anything
 # else (scripts, HTML, a stray key) stays local.
 UPLOAD_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".fcenc")
 
@@ -204,6 +204,8 @@ def load_site(path: Path) -> dict:
             entry["heading"] = str(p.get("heading") or "")[:80]
         if p.get("hidden"):
             entry["hidden"] = True
+        if p.get("noindex"):
+            entry["noindex"] = True
         if p.get("badge"):
             entry["badge"] = str(p["badge"])[:20]
         if p.get("form"):
@@ -594,9 +596,11 @@ def _clean_href(href: str) -> str | None:
     if h.startswith("#"):
         return h if h == "#" or re.fullmatch(r"#[A-Za-z0-9_-]{1,40}", h) else None
     # A fragment is allowed only on a page link, and only as a simple
-    # anchor (quotes.html#tx-71), never on a file or with odd characters.
+    # anchor (receipts.html#tx-71, flank/#tx-71), never on a file or with
+    # odd characters.
     path, _, frag = h.partition("#")
-    if frag and not (path.lower().endswith(".html")
+    if frag and not ((path.lower().endswith(".html")
+                      or re.fullmatch(r"[A-Za-z0-9_.-]+/", path))
                      and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", frag)):
         return None
     suffix = f"#{frag}" if frag else ""
@@ -609,11 +613,13 @@ def _clean_href(href: str) -> str | None:
                            and segs[-1].lower().endswith((".html", ".pdf"))):
             return path + suffix
         return None
-    # Relative page links (index.html), subpage links (flank/index.html), and
-    # uploaded files (uploads/foo.pdf).
+    # Relative page links (index.html), subpage links (flank/index.html or
+    # the canonical directory form flank/), and uploaded files (uploads/foo.pdf).
     segs = path.split("/")
     if (all(segs) and all(re.fullmatch(r"[A-Za-z0-9_.-]+", s) for s in segs)
             and segs[-1].lower().endswith((".html", ".pdf"))):
+        return path + suffix
+    if re.fullmatch(r"[A-Za-z0-9_.-]+/", path):
         return path + suffix
     return None
 
@@ -705,13 +711,13 @@ class _Sanitize(HTMLParser):
         elif tag == "div":
             cls = ad.get("class", "")
             if cls == "card":
-                # Transaction cards on the quotes page carry a stable tx-N
+                # Transaction cards on the receipts page carry a stable tx-N
                 # anchor, and content cards may carry a slug anchor, so the
                 # ledger and the principles page can deep-link to one card.
                 cid = ad.get("id", "")
                 id_attr = (f' id="{cid}"'
                            if re.fullmatch(r"tx-[0-9]{1,3}", cid)
-                           or re.fullmatch(r"[a-z][a-z0-9-]{0,39}", cid) else "")
+                           or re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{0,39}", cid) else "")
                 self.out.append(f'<div class="card"{id_attr}>')
             elif cls == "evsrc":
                 self.out.append('<div class="evsrc">')
@@ -767,12 +773,15 @@ class _Sanitize(HTMLParser):
                 # wheel-picked colour and numeric size survive together as
                 # one validated inline style: colour first, then font-size
                 extra += _style_attr(ad.get("style", ""))
-            # Heading/paragraph anchors (e.g. products.html#u-till) survive
-            # only as validated slugs, so a deep link can address a segment.
+            # Heading/paragraph anchors (e.g. products.html#u-till,
+            # products.html#Lamoka1-DEV-BRAIN) survive only as validated
+            # ids, so a deep link can address a segment. Uppercase is
+            # allowed: ids are case-sensitive and the shared product
+            # links use the product name's own casing.
             cid = ad.get("id", "")
             id_attr = (f' id="{cid}"'
                        if tag in ("h1", "h2", "h3", "h4", "h5", "h6", "p")
-                       and re.fullmatch(r"[a-z][a-z0-9-]{0,39}", cid)
+                       and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{0,39}", cid)
                        else "")
             self.out.append(f"<{tag}{id_attr}{extra}>")
         if tag != "span":
@@ -1357,7 +1366,7 @@ CSS = r'''  :root{
   .evcal .evcal-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center}
   .evcal .evcal-bar button{min-height:38px;min-width:38px;padding:6px 10px;font:600 14px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;cursor:pointer}
   .evcal .evcal-bar select{min-height:38px;padding:6px 8px;font:600 16px var(--mono);letter-spacing:.04em;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0}
-  .evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0}
+  .evcal .ev-search{flex:1 1 280px;max-width:340px;min-height:40px;padding:8px 10px;font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0}
   .evcal .evcal-bar button:hover{background:var(--ink);color:var(--paper)}
   .evcal .evcal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:12px 0 2px;font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);text-align:center}
   .evcal .evcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
@@ -1668,7 +1677,7 @@ STAR_SUB = "Click me"
 # Links that live in the footer rather than the menu, so the menu stays
 # short on a phone. Each is rendered only when its page exists.
 FOOTER_LINKS = (("latest", "News"), ("feedback", "Feedback"),
-                ("promotional", "Promotional"), ("quotes", "Quotes"),
+                ("promotional", "Promotional"), ("receipts", "Receipts"),
                 ("settings", "Settings"))
 FOOTER_EXTERNAL_LINKS = (("Logo", "https://github.com/bearjhartjen/Flamingoncactuslogo"),)
 
@@ -3020,8 +3029,8 @@ SITE_JS = r'''(function () {
   }
 
   // ---- Deep links ---------------------------------------------------------
-  // Section ids are lowercase slugs (products.html#lamoka1-dev-brain), but
-  // people share the product name as they know it (#Lamoka1-DEV-BRAIN).
+  // The DEV-Brain section id is exactly #Lamoka1-DEV-BRAIN, but people also
+  // share the lowercase slug form (#lamoka1-dev-brain).
   // Fragment matching is case-sensitive, so resolve the hash here instead:
   // fold case and punctuation away on both sides, then scroll. Re-running
   // after load keeps the section under the sticky nav when images arrive.
@@ -3670,6 +3679,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     page_title = page_meta.get("title", "").strip() or title
     desc = page_meta.get("description", "").strip() or description.strip() or tagline.strip() or title
     canon = f"https://{CUSTOM_DOMAIN}/" if slug == "index" else f"https://{CUSTOM_DOMAIN}/{slug}.html"
+    robots_meta = ('<meta name="robots" content="noindex">\n'
+                   if page_meta.get("noindex") else "")
     canvas = ""
     form_block = ""
     placed = body_html
@@ -3717,7 +3728,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     # The closing plate, modelled on nothing.tech's footer: a few large
     # links, a narrow stack of ruled rows, and a bottom line. It is always
     # the inverse of the page (ink ground, paper text), like a colophon.
-    big_slugs = ("latest", "feedback", "promotional", "quotes")
+    big_slugs = ("latest", "feedback", "promotional", "receipts")
     row_slugs = ("settings",)
     big_links = "".join(
         f'<a href="{html.escape(s)}.html">{html.escape(label)}</a>'
@@ -3757,6 +3768,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         '<meta http-equiv="Expires" content="0">\n'
         f"<title>{html.escape(page_title)}</title>\n"
         f'<meta name="description" content="{html.escape(desc, quote=True)}">\n'
+        + robots_meta +
         f'<link rel="canonical" href="{canon}">\n'
         f'<link rel="alternate" type="application/rss+xml" title="{html.escape(title, quote=True)} Latest (RSS)" href="/{FEED_PATH}">\n'
         f'<link rel="icon" type="image/png" href="{favicon_uri}">\n'
@@ -4426,16 +4438,24 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     write_text_atomic(out_dir / ".nojekyll", "")
     write_text_atomic(out_dir / "CNAME", CUSTOM_DOMAIN + "\n")
     write_text_atomic(out_dir / "robots.txt",
-        f"User-agent: *\nAllow: /\nDisallow: /flank/\nSitemap: https://{CUSTOM_DOMAIN}/sitemap.xml\n")
-    listed = [p["slug"] for p in site["pages"] if not p.get("hidden")]
+        f"User-agent: *\nAllow: /\nSitemap: https://{CUSTOM_DOMAIN}/sitemap.xml\n")
+    # Sitemap = "index this", robots meta = "don't". The nav's hidden flag
+    # only hides a page from the menu; noindex is what keeps it out of Google.
+    listed = [p["slug"] for p in site["pages"] if not p.get("noindex")]
     if "index" not in listed:
         listed.insert(0, "index")
+    # Pages the builder writes outside site.json's page list: the Flank
+    # ledger (indexable by request) and the order guide.
+    extra_paths = ("flank/", "flank/about.html", "lamoka1-dev-brain-order.html")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for slug in listed:
         loc = f"https://{CUSTOM_DOMAIN}/" if slug == "index" else f"https://{CUSTOM_DOMAIN}/{slug}.html"
         lastmod = f"<lastmod>{timestamp}</lastmod>" if timestamp else ""
         sitemap.append(f"<url><loc>{loc}</loc>{lastmod}</url>")
+    for path in extra_paths:
+        lastmod = f"<lastmod>{timestamp}</lastmod>" if timestamp else ""
+        sitemap.append(f"<url><loc>https://{CUSTOM_DOMAIN}/{path}</loc>{lastmod}</url>")
     sitemap.append("</urlset>")
     write_text_atomic(out_dir / "sitemap.xml", "\n".join(sitemap) + "\n")
     feed_xml = render_feed(site, pages_dir)
@@ -4574,11 +4594,19 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('property="og:title"' in idx and 'property="og:url"' in idx,
                "open-graph tags present for link previews")
         expect((tmp / "robots.txt").is_file(), "robots.txt built")
+        robots_txt = (tmp / "robots.txt").read_text(encoding="utf-8") if (tmp / "robots.txt").is_file() else ""
+        expect("Disallow" not in robots_txt
+               and "Sitemap: https://flamingoandcactus.com/sitemap.xml" in robots_txt,
+               "robots.txt leaves the whole site crawlable and points at the sitemap")
         sm = (tmp / "sitemap.xml").read_text(encoding="utf-8") if (tmp / "sitemap.xml").is_file() else ""
         expect("<loc>https://flamingoandcactus.com/</loc>" in sm, "sitemap lists home")
         expect("<loc>https://flamingoandcactus.com/contact.html</loc>" in sm, "sitemap lists contact")
-        expect("flank" not in sm and "latest" not in sm and "feedback" not in sm,
-               "sitemap keeps unlisted pages unlisted")
+        expect("<loc>https://flamingoandcactus.com/flank/</loc>" in sm
+               and "<loc>https://flamingoandcactus.com/flank/about.html</loc>" in sm
+               and "<loc>https://flamingoandcactus.com/lamoka1-dev-brain-order.html</loc>" in sm
+               and "latest.html" in sm and "promotional.html" in sm and "receipts.html" in sm
+               and "settings.html" not in sm and "feedback.html" not in sm,
+               "sitemap lists indexable pages only (Flank and order guide included)")
         expect((tmp / FEED_PATH).is_file(), "RSS feed built")
         expect('rel="alternate" type="application/rss+xml"' in idx
                and f'href="/{FEED_PATH}"' in idx,
@@ -4610,11 +4638,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(bool(guids) and all(guids) and len(guids) == len(set(guids)),
                "RSS item GUIDs are present and unique")
         stamp = commit_timestamp(data_path=data_path.parent)
-        listed = [p["slug"] for p in site["pages"] if not p.get("hidden")]
-        if "index" not in listed:
-            listed.insert(0, "index")
         if stamp:
-            expect(sm.count(f"<lastmod>{stamp}</lastmod>") == len(listed),
+            expect(sm.count(f"<lastmod>{stamp}</lastmod>") == sm.count("<url>"),
                    "sitemap stamps every listed page with the checkout's commit date")
             expect('"@type":"WebPage"' in idx and
                    f'"dateModified":"{stamp}"' in idx and
@@ -4832,11 +4857,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             bad = sanitize(f'<a href="{bad_href}">Hi</a>')
             expect("href=" not in bad and "Hi" in bad, f"sanitizer drops hostile href {bad_href}")
         for good_href in ("https://example.com/x", "flank/index.html", "index.html", "#",
-                           "quotes.html#tx-71", "/quotes.html#tx-71",
+                           "receipts.html#tx-71", "/receipts.html#tx-71",
                            "mailto:a@b.com", "tel:+16072056663"):
             good = sanitize(f'<a href="{good_href}">Hi</a>')
             expect(f'href="{good_href}"' in good, f"sanitizer keeps safe href {good_href}")
-        for bad_anchor in ("uploads/x.pdf#tx-1", "quotes.html#bad fragment", "quotes.html#a/b"):
+        for bad_anchor in ("uploads/x.pdf#tx-1", "receipts.html#bad fragment", "receipts.html#a/b"):
             bad = sanitize(f'<a href="{bad_anchor}">Hi</a>')
             expect("href=" not in bad, f"sanitizer drops bad anchor {bad_anchor}")
         card_anchor = sanitize('<div class="card" id="tx-71">x</div>')
@@ -4861,8 +4886,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "small inline text is never inflated on phones")
         expect("font:16px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--rule)" in CSS,
                "every form field is 16px so iPhone never auto-zooms on focus")
-        expect(".evcal .ev-search{flex:1 1 200px;max-width:260px;min-height:40px;padding:8px 10px;font:16px var(--mono)" in CSS,
-               "calendar search box is 16px on mobile too")
+        expect(".evcal .ev-search{flex:1 1 280px;max-width:340px;min-height:40px;padding:8px 10px;font:16px var(--mono)" in CSS,
+               "calendar search box is 16px on mobile too and wide enough for its placeholder")
         expect("font:16px Georgia,serif;color:var(--ink);background" in open("scripts/build_flank.py",encoding="utf-8").read(),
                "the ledger's search input is 16px (same iOS zoom rule)")
         # FIX 4: div close balanced
@@ -5200,6 +5225,15 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("target=" not in notab, "sanitizer drops non-blank targets")
         sub = sanitize('<p class="ac"><a href="flank/index.html" class="btn">The Flank</a></p>')
         expect('href="flank/index.html"' in sub, "sanitizer keeps relative subpage links")
+        sub_dir = sanitize('<p class="ac"><a href="flank/" class="btn">The Flank</a></p>')
+        expect('href="flank/"' in sub_dir, "sanitizer keeps canonical directory links")
+        sub_frag = sanitize('<a href="flank/#tx-86">note</a>')
+        expect('href="flank/#tx-86"' in sub_frag,
+               "sanitizer keeps a simple anchor on a directory link")
+        for bad_dir in ("flank/../x/", "//evil/", "flank//", "flank/#bad/../x"):
+            bad = sanitize(f'<a href="{bad_dir}">Hi</a>')
+            expect("href=" not in bad,
+                   f"sanitizer drops hostile directory href {bad_dir}")
         for bad_href in ("../secret.html", "flank/../../etc/passwd",
                          "javascript:alert(1)", "data:text/html,hi"):
             bad = sanitize(f'<a href="{bad_href}">Hi</a>')
@@ -5254,6 +5288,17 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             expect("bearjhartjen.github.io/Flank-ledger" not in flank_html,
                    "ledger has no links to the old standalone site")
             expect("const TX = [" in flank_html, "ledger embeds the transaction data")
+            expect('name="robots" content="noindex"' not in flank_html,
+                   "the Flank ledger is indexable (no noindex meta)")
+            expect('rel="canonical" href="https://flamingoandcactus.com/flank/"' in flank_html,
+                   "the Flank ledger canonicalises to its trailing-slash URL")
+            expect('name="description"' in flank_html,
+                   "the Flank ledger carries a search description")
+            if flank_about.is_file():
+                flank_about_html = flank_about.read_text(encoding="utf-8")
+                expect('name="robots" content="noindex"' not in flank_about_html
+                       and 'rel="canonical" href="https://flamingoandcactus.com/flank/about.html"' in flank_about_html,
+                       "the Flank about page is indexable and canonical")
             expect('var k="fc-theme"' not in flank_html,
                    "ledger never follows the main site's theme (no shared key)")
             expect('data-theme' not in flank_html,
@@ -5368,28 +5413,32 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the footer carries the external Logo link next to Settings")
         expect('href="promotional.html"' in idx and '>Promotional</a>' in idx,
                "Promotional sits in the footer with Settings")
-        expect("promotional" not in sm, "sitemap keeps the footer pages unlisted")
-        quotes_built = tmp / "quotes.html"
-        expect(quotes_built.is_file(), "the quotes page builds")
-        if quotes_built.is_file():
-            quotes_html = quotes_built.read_text(encoding="utf-8")
-            expect('href="quotes.html"' in idx and '>Quotes</a>' in idx,
-                   "Quotes sits in the footer")
-            expect("quotes.html" not in sm, "sitemap keeps the quotes page unlisted")
-            anchors = re.findall(r'<div class="card" id="(tx-[0-9]{1,3})">', quotes_html)
+        expect("promotional.html" in sm, "sitemap lists the Promotional footer page")
+        receipts_built = tmp / "receipts.html"
+        expect(receipts_built.is_file(), "the receipts page builds")
+        if receipts_built.is_file():
+            receipts_html = receipts_built.read_text(encoding="utf-8")
+            expect('href="receipts.html"' in idx and '>Receipts</a>' in idx,
+                   "Receipts sits in the footer")
+            expect("receipts.html" in sm, "sitemap lists the receipts page")
+            anchors = re.findall(r'<div class="card" id="(tx-[0-9]{1,3})">', receipts_html)
             expect(anchors and len(anchors) == len(set(anchors)),
-                   "every quote card carries a unique tx-N anchor")
-            pdfs = sorted(set(re.findall(r'href="(uploads/quote-tx-[^"]+\.pdf)"', quotes_html)))
-            expect(bool(pdfs), "quote cards link their PDFs")
+                   "every receipt card carries a unique tx-N anchor")
+            pdfs = sorted(set(re.findall(r'href="(uploads/receipt-tx-[^"]+\.pdf)"', receipts_html)))
+            expect(bool(pdfs), "receipt cards link their PDFs")
             expect(all((uploads_dir / h.split("/", 1)[1]).is_file() for h in pdfs),
-                   "every linked quote PDF exists in uploads")
+                   "every linked receipt PDF exists in uploads")
         settings_meta = next((p for p in site["pages"] if p["slug"] == "settings"), {})
         if not settings_meta.get("hidden"):
             expect('>Settings</a>' in idx,
                    "nav carries the Settings link")
         sitemap = (tmp / "sitemap.xml").read_text(encoding="utf-8")
-        if not settings_meta.get("hidden"):
-            expect("settings.html" in sitemap, "sitemap lists Settings")
+        if settings_meta.get("noindex"):
+            expect("settings.html" not in sitemap, "sitemap skips the noindex Settings page")
+        for noindex_slug in ("settings", "feedback"):
+            noindex_html = (tmp / f"{noindex_slug}.html").read_text(encoding="utf-8")
+            expect('name="robots" content="noindex"' in noindex_html,
+                   f"{noindex_slug} page carries a noindex robots meta")
         # Real headings: one h1 per page, and it names the page (the home
         # page's h1 is the site name, which is its name).
         headed = {}
@@ -5531,7 +5580,7 @@ process.stdout.write(JSON.stringify(out));
                "the U-till explanation is present")
         expect('<h2 id="u-till" class="display">U-till<a href="#u-till" class="permalink">§</a></h2>' in products_html
                and all(f'<a href="#{anchor}" class="permalink">§</a>' in products_html
-                       for anchor in ("u-till", "lamoka1-2", "lamoka1-dev-brain"))
+                       for anchor in ("u-till", "lamoka1-2", "Lamoka1-DEV-BRAIN"))
                and '<a href="#top" class="permalink">' not in products_html
                and '<h2 class="display">The U-till</h2>' not in products_html,
                "the U-till heading is just U-till")
@@ -5540,7 +5589,7 @@ process.stdout.write(JSON.stringify(out));
                < products_html.find('<h2 id="lamoka1-2" class="display">The Lamoka1/2'),
                "U-till is featured at the top of the products page")
         expect(all(f'id="{anchor}"' in products_html
-                   for anchor in ("u-till", "lamoka1-2", "lamoka1-dev-brain")),
+                   for anchor in ("u-till", "lamoka1-2", "Lamoka1-DEV-BRAIN")),
                "each product segment is addressable by its own anchor")
         expect(products_html.count('href="lamoka1-dev-brain-order.html"') == 1
                and '<a href="lamoka1-dev-brain-order.html" class="btn">Order now</a>' in products_html,

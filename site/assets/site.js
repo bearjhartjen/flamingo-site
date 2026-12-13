@@ -51,8 +51,8 @@
   }
 
   // ---- Deep links ---------------------------------------------------------
-  // Section ids are lowercase slugs (products.html#lamoka1-dev-brain), but
-  // people share the product name as they know it (#Lamoka1-DEV-BRAIN).
+  // The DEV-Brain section id is exactly #Lamoka1-DEV-BRAIN, but people also
+  // share the lowercase slug form (#lamoka1-dev-brain).
   // Fragment matching is case-sensitive, so resolve the hash here instead:
   // fold case and punctuation away on both sides, then scroll. Re-running
   // after load keeps the section under the sticky nav when images arrive.

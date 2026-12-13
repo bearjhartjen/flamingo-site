@@ -159,7 +159,7 @@ Modelled on nothing.tech's footer: it is a dark plate in every theme
 (`background: var(--plate); color: var(--plate-ink)`), sits outside `.page`
 so it runs edge to edge, and has three tiers:
 
-1. `.footlinks` — the few large links (News, Feedback, Promotional, Quotes),
+1. `.footlinks` — the few large links (News, Feedback, Promotional, Receipts),
    stacked, uppercase, `clamp(1.35rem, 4vw, 2.4rem)`.
 2. `.footstack` of `.footrow` — narrow ruled rows for the smaller doors
    (Settings, Logo) and the theme toggle (`#theme-toggle`, `.tlabel` holds
@@ -321,7 +321,7 @@ as `uploads/...`: the page itself is a few KB and the pictures load lazily.
   verbatim.
 - The sanitizer keeps only the allowlisted tags/classes. Raw `<script>`,
   `<style>`, `<form>`, `<iframe>` are dropped from page sources.
-- The quotes and promotional pages are document archives: keep their
+- The receipts and promotional pages are document archives: keep their
   content and card-list shape intact; they inherit the main-site typography
   but their material is not rewritten.
 - The Flank ledger is a separate document with its own stylesheet
@@ -352,5 +352,5 @@ The Flank ledger never follows the theme.
 - Every product render is embedded from its product repository, with the
   repository linked in the same section.
 - The logo is centred at the top of every page.
-- Promotions, Quotes and The Flank still read as the same archives.
+- Promotions, Receipts and The Flank still read as the same archives.
 - Checked at 393px, 768px and desktop widths; light and dark themes.

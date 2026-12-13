@@ -60,28 +60,28 @@ CHART_SRC = ROOT / "assets" / "chart.umd.min.js"
 PRIVATE_TX = frozenset({6, 18, 22, 24, 25, 27, 30, 31, 33, 34, 36, 39, 40, 44,
                         48, 53, 54, 55, 56, 58, 59, 60, 61, 62, 65, 68, 74, 76})
 
-# Published quote PDFs, by transaction. The ledger's Notes column gets a
-# blue "Quote (PDF)" link for each one, opening the file from the site's
-# uploads directory. Keep this in step with data/pages/quotes.md.
-QUOTE_PDFS = {
-    1: "quote-tx-01-ebay.pdf",
-    8: "quote-tx-08-ebay.pdf",
-    35: "quote-tx-35-rotary.pdf",
-    38: "quote-tx-38-ebay.pdf",
-    43: "quote-tx-43-wikimedia.pdf",
-    45: "quote-tx-45-pcbway.pdf",
-    53: "quote-tx-53-amazon.pdf",
-    57: "quote-tx-57-ebay.pdf",
-    63: "quote-tx-63-spotify.pdf",
-    69: "quote-tx-69-canva.pdf",
-    70: "quote-tx-70-godaddy.pdf",
-    71: "quote-tx-71-opencode.pdf",
-    72: "quote-tx-72-mouser.pdf",
-    79: "quote-tx-79-apple.pdf",
-    80: "quote-tx-80-opencode.pdf",
-    81: "quote-tx-81-apmex.pdf",
-    82: "quote-tx-82-ebay.pdf",
-    86: "quote-tx-86-ebay.pdf",
+# Published receipt PDFs, by transaction. The ledger's Notes column gets a
+# blue "Receipt (PDF)" link for each one, opening the file from the site's
+# uploads directory. Keep this in step with data/pages/receipts.md.
+RECEIPT_PDFS = {
+    1: "receipt-tx-01-ebay.pdf",
+    8: "receipt-tx-08-ebay.pdf",
+    35: "receipt-tx-35-rotary.pdf",
+    38: "receipt-tx-38-ebay.pdf",
+    43: "receipt-tx-43-wikimedia.pdf",
+    45: "receipt-tx-45-pcbway.pdf",
+    53: "receipt-tx-53-amazon.pdf",
+    57: "receipt-tx-57-ebay.pdf",
+    63: "receipt-tx-63-spotify.pdf",
+    69: "receipt-tx-69-canva.pdf",
+    70: "receipt-tx-70-godaddy.pdf",
+    71: "receipt-tx-71-opencode.pdf",
+    72: "receipt-tx-72-mouser.pdf",
+    79: "receipt-tx-79-apple.pdf",
+    80: "receipt-tx-80-opencode.pdf",
+    81: "receipt-tx-81-apmex.pdf",
+    82: "receipt-tx-82-ebay.pdf",
+    86: "receipt-tx-86-ebay.pdf",
 }
 
 
@@ -139,18 +139,18 @@ def parse_records(data_path: Path):
                 enc = {"i": iv_b64, "c": ct_b64}
         else:
             notes = raw_notes.replace("\\$", "$")
-        quote = QUOTE_PDFS.get(num, "")
-        quote_lock = None
-        if quote:
-            locked = ROOT / "assets" / "uploads" / (quote + ".fcenc")
+        receipt = RECEIPT_PDFS.get(num, "")
+        receipt_lock = None
+        if receipt:
+            locked = ROOT / "assets" / "uploads" / (receipt + ".fcenc")
             if locked.is_file():
                 # The receipt itself is encrypted: the page gets only the
                 # ciphertext file and its IV, never a public link to the PDF.
-                quote_lock = {
-                    "f": quote + ".fcenc",
+                receipt_lock = {
+                    "f": receipt + ".fcenc",
                     "i": base64.b64encode(locked.read_bytes()[:16]).decode("ascii"),
                 }
-                quote = ""
+                receipt = ""
         empty = w_val is None and d_val is None and b_val is None and not notes and enc is None
         records.append(
             {
@@ -169,8 +169,8 @@ def parse_records(data_path: Path):
                 "savings": money(f.get("savings", ""))[0],
                 "deepSavings": money(f.get("deep savings", ""))[0],
                 "notes": notes,
-                "quote": quote,
-                "quoteLock": quote_lock,
+                "receipt": receipt,
+                "receiptLock": receipt_lock,
                 "enc": enc,
                 "nlen": nlen,
                 "date": iso,
@@ -406,8 +406,8 @@ CSS = r'''  :root{
   td.silver{white-space:nowrap;color:var(--gold)}
   td.notes{color:var(--ink2);font-size:13.5px;line-height:1.45}
   a.txref{color:var(--link);text-decoration:underline}
-  a.quotelink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
-  a.quotelink:hover{text-decoration-thickness:2px}
+  a.receiptlink{color:var(--link);text-decoration:underline;font-weight:700;white-space:nowrap}
+  a.receiptlink:hover{text-decoration-thickness:2px}
   tbody tr.flash{background:#fff3bf}
   .with{color:var(--down)}
   .dep{color:var(--up)}
@@ -423,22 +423,20 @@ CSS = r'''  :root{
 
   /* ---------- lock ---------- */
   table.locked tr.priv td.notes .notetext{filter:blur(5px);user-select:none;pointer-events:none}
-  table.locked tr.priv td.notes .notetext a.lockedquote{visibility:hidden}
-  a.quotelink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  /* Sticky so the passcode box is always in reach, even when a link lands
-     you on a row far above it. */
+  table.locked tr.priv td.notes .notetext a.lockedreceipt{visibility:hidden}
+  a.receiptlink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  /* A quiet one-liner under the table: no sticky bar, no big box. */
   .lockbox{
-    margin-top:20px;text-align:center;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--muted);
-    position:sticky;bottom:0;z-index:5;background:var(--paper);
-    padding:10px 0 8px;border-top:1px solid var(--rule);
+    margin:10px 0 0;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;
+    font:11.5px "Helvetica Neue",Arial,sans-serif;color:var(--faint);
   }
   .lockbox input{
-    font:15px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:3px;
-    border:1px solid var(--rule);border-radius:2px;padding:10px 12px;width:150px;margin:8px 0 0;
+    font:12px Georgia,serif;color:var(--ink);background:#fff;text-align:center;letter-spacing:2px;
+    border:1px solid var(--rule2);border-radius:2px;padding:3px 6px;width:110px;
   }
   .lockbox input:focus{outline:2px solid var(--ink);outline-offset:-1px}
-  .lockbox .btn{margin-left:8px;padding:10px 16px}
-  .lockmsg{min-height:18px;font-size:12.5px;color:var(--down);margin-top:6px}
+  .lockbox .btn{margin-left:0;padding:3px 9px;font-size:11px;letter-spacing:.4px}
+  .lockmsg{flex-basis:100%;text-align:center;font-size:11.5px;color:var(--down)}
 
   /* ---------- prose pages (about / 404) ---------- */
   .prose{max-width:760px;margin:8px auto 0;font-size:15px;line-height:1.65}
@@ -483,7 +481,7 @@ CSS = r'''  :root{
     .mainsite{top:8px;left:8px;font-size:11px;padding:6px 9px}
     td.notes{font-size:12.5px}
     /* silver and gold are the least used columns on a phone; dropping them
-       brings the notes column (with its Quote link) close to the screen */
+       brings the notes column (with its Receipt link) close to the screen */
     #ledger th:nth-child(6),#ledger td:nth-child(6),
     #ledger th:nth-child(7),#ledger td:nth-child(7){display:none}
     #ledger{min-width:560px}
@@ -508,7 +506,8 @@ INDEX = r'''<!DOCTYPE html>
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>The Flank Ledger &mdash; Flamingo &amp; Cactus</title>
-<meta name="robots" content="noindex">
+<meta name="description" content="Every Flamingo &amp; Cactus transaction in The Flank: deposits, withdrawals, running balance, and gold and silver holdings. Private notes stay encrypted.">
+<link rel="canonical" href="https://flamingoandcactus.com/flank/">
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
 __CSS__
@@ -618,7 +617,7 @@ __CSS__
   </div>
 
   <div class="lockbox" id="lockbox">
-    <div id="lockprompt">Some transactions are locked. Enter the passcode to reveal them.</div>
+    <div id="lockprompt">Locked notes</div>
     <input type="password" id="code" autocomplete="off" maxlength="64" aria-label="Passcode" aria-describedby="lockmsg">
     <button class="btn" id="lockbtn">Unlock</button>
     <div class="lockmsg" id="lockmsg" role="status" aria-live="polite"></div>
@@ -664,20 +663,23 @@ function noteCell(t){
   let body = "";
   if (t.notes) body = noteLinks(esc(t.notes));
   else if (t.enc) body = esc(placeholderText(typeof t.nlen === "number" ? t.nlen : 40));
-  if (t.quote){
+  if (t.receipt){
     if (body) body += " ";
-    body += '<a class="quotelink" href="../uploads/' + esc(t.quote) +
-            '" target="_blank" rel="noopener">Quote (PDF)</a>';
-  } else if (t.quoteLock){
+    body += '<a class="receiptlink" href="../uploads/' + esc(t.receipt) +
+            '" target="_blank" rel="noopener">Receipt (PDF)</a>';
+  } else if (t.receiptLock){
     /* Encrypted receipt: no public href. It sits inside .notetext, so the
        locked blur covers it, and the click handler below decrypts it only
        after this page has been unlocked. */
     if (body) body += " ";
-    body += '<a class="quotelink lockedquote" href="#" data-file="' +
-            esc(t.quoteLock.f) + '" data-iv="' + esc(t.quoteLock.i) +
-            '">Quote (PDF)</a>';
+    body += '<a class="receiptlink lockedreceipt" href="#" data-file="' +
+            esc(t.receiptLock.f) + '" data-iv="' + esc(t.receiptLock.i) +
+            '">Receipt (PDF)</a>';
   }
-  return body ? '<span class="notetext">' + body + "</span>" : "";
+  /* Private notes render as length-matched filler; data-nosnippet keeps
+     Google from quoting that filler in a search result. */
+  const hide = t.enc ? " data-nosnippet" : "";
+  return body ? '<span class="notetext"' + hide + ">" + body + "</span>" : "";
 }
 
 /* ------------------------------------------------------------------ summary */
@@ -1446,7 +1448,7 @@ window.addEventListener("afterprint", ()=>{
 });
 render();
 
-/* Arriving with #tx-N from another page (a quote card links here): the row
+/* Arriving with #tx-N from another page (a receipt card links here): the row
    exists only after render(), so scroll to it and flash it now. */
 function jumpToHash(){
   const m = /^#tx-(\d+)$/.exec(location.hash || "");
@@ -1462,7 +1464,7 @@ function jumpToHash(){
   }
   if (!target) return;
   /* aim at the notes cell so a narrow screen scrolls sideways to the
-     quote link too, not just to the row */
+     receipt link too, not just to the row */
   const cell = target.querySelector("td.notes") || target;
   cell.scrollIntoView({block: "center", inline: "nearest"});
   target.classList.add("flash");
@@ -1515,8 +1517,8 @@ let flankKey = null;  /* the AES key, alive only while this tab is unlocked */
 function setLocked(locked){
   lockTable.classList.toggle("locked", locked);
   lockprompt.textContent = locked
-    ? "Some transactions are locked. Enter the passcode to reveal them."
-    : "Unlocked for this visit.";
+    ? "Locked notes"
+    : "Unlocked for this visit";
   lockbtn.textContent = locked ? "Unlock" : "Lock";
   codeInput.value = "";
   lockmsg.textContent = "";
@@ -1596,20 +1598,20 @@ lockbtn.addEventListener("click", ()=>{
 });
 codeInput.addEventListener("keydown", e=>{ if (e.key === "Enter") tryUnlock(); });
 
-/* Locked quote receipts: fetch the ciphertext, decrypt it with the unlocked
+/* Locked receipts: fetch the ciphertext, decrypt it with the unlocked
    key, and open the PDF as a local blob. The file on the server is never
    readable on its own. */
 lockTable.addEventListener("click", async (e)=>{
-  const a = e.target.closest("a.lockedquote");
+  const a = e.target.closest("a.lockedreceipt");
   if (!a) return;
   e.preventDefault();
   if (!flankKey){
-    lockmsg.textContent = "Enter the passcode to open this quote.";
+    lockmsg.textContent = "Enter the passcode to open this receipt.";
     return;
   }
   const win = window.open("", "_blank");
   if (!win){
-    lockmsg.textContent = "Allow pop-ups for this site to open the quote.";
+    lockmsg.textContent = "Allow pop-ups for this site to open the receipt.";
     return;
   }
   try {
@@ -1623,7 +1625,7 @@ lockTable.addEventListener("click", async (e)=>{
     setTimeout(()=>URL.revokeObjectURL(url), 60000);
   } catch(err){
     win.close();
-    lockmsg.textContent = "Could not open the quote.";
+    lockmsg.textContent = "Could not open the receipt.";
   }
 });
 
@@ -1650,7 +1652,8 @@ ABOUT = r'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About &mdash; The Flank Ledger</title>
-<meta name="robots" content="noindex">
+<meta name="description" content="How The Flank ledger works: what the public transactions show, how private notes stay encrypted, and how the silver and gold spot flags are fed.">
+<link rel="canonical" href="https://flamingoandcactus.com/flank/about.html">
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
 __CSS__
@@ -1742,8 +1745,8 @@ __CSS__
     protection is only as strong as the passcode behind it &mdash; this stops
     casual visitors and a reader of the page source, not someone willing to
     brute-force a short passcode offline against the encrypted text.</p>
-    <p>A quote receipt attached to a private transaction is locked the same
-    way. Its PDF is stored encrypted in the repository, the quote link is
+    <p>A receipt attached to a private transaction is locked the same
+    way. Its PDF is stored encrypted in the repository, the receipt link is
     blurred until the passcode is entered, and the file is decrypted in the
     browser only &mdash; the encrypted blob is never served as a readable
     PDF.</p>
@@ -1865,26 +1868,26 @@ def check(data_path: Path, logo_path: Path):
                "the allocation legend rows are focusable and highlight their segment")
         expect("if (t.notes) body = noteLinks(esc(t.notes));" in index_html,
                "index.html links a note's transaction reference after escaping the note")
-        expect("a.quotelink" in index_html and "Quote (PDF)" in index_html,
-               "index.html carries the blue quote link style and label")
-        expect('"quote":"quote-tx-53-amazon.pdf"' in index_html,
-               "index.html carries tx 53's quote file for the note link")
+        expect("a.receiptlink" in index_html and "Receipt (PDF)" in index_html,
+               "index.html carries the blue receipt link style and label")
+        expect('"receipt":"receipt-tx-53-amazon.pdf"' in index_html,
+               "index.html carries tx 53's receipt file for the note link")
         expect('href="../uploads/' in index_html,
-               "quote links point at the built uploads directory")
-        missing_quotes = [f"tx {n}: {name}" for n, name in QUOTE_PDFS.items()
+               "receipt links point at the built uploads directory")
+        missing_receipts = [f"tx {n}: {name}" for n, name in RECEIPT_PDFS.items()
                           if not (ROOT / "assets" / "uploads" / name).is_file()
                           and not (ROOT / "assets" / "uploads" / (name + ".fcenc")).is_file()]
-        expect(not missing_quotes,
-               "every quote link points at a PDF (or its encrypted form) in assets/uploads"
-               + (": " + ", ".join(missing_quotes) if missing_quotes else ""))
-        expect('"quoteLock":{"f":"quote-tx-86-ebay.pdf.fcenc"' in index_html
-               and '"quoteLock":{"f":"quote-tx-82-ebay.pdf.fcenc"' in index_html,
-               "the locked quotes ship only their encrypted files and IVs")
-        expect('href="../uploads/quote-tx-86-ebay.pdf"' not in index_html
-               and 'href="../uploads/quote-tx-82-ebay.pdf"' not in index_html,
-               "the locked quotes are never linked as plain public PDFs")
-        expect("a.lockedquote" in index_html and "a.dataset.iv" in index_html,
-               "index.html decrypts locked quotes in the browser")
+        expect(not missing_receipts,
+               "every receipt link points at a PDF (or its encrypted form) in assets/uploads"
+               + (": " + ", ".join(missing_receipts) if missing_receipts else ""))
+        expect('"receiptLock":{"f":"receipt-tx-86-ebay.pdf.fcenc"' in index_html
+               and '"receiptLock":{"f":"receipt-tx-82-ebay.pdf.fcenc"' in index_html,
+               "the locked receipts ship only their encrypted files and IVs")
+        expect('href="../uploads/receipt-tx-86-ebay.pdf"' not in index_html
+               and 'href="../uploads/receipt-tx-82-ebay.pdf"' not in index_html,
+               "the locked receipts are never linked as plain public PDFs")
+        expect("a.lockedreceipt" in index_html and "a.dataset.iv" in index_html,
+               "index.html decrypts locked receipts in the browser")
         expect('href="#tx-' in index_html and "a.txref" in index_html,
                "index.html turns a note's transaction reference into a blue in-page link")
         expect("<tr id=\"tx-' + t.n" in index_html,
@@ -2052,16 +2055,16 @@ def check_privacy(data_path: Path) -> int:
         if fc.parse_token(note) is None:
             bad_token.append(num)
             ok = False
-    # A locked quote is encrypted in the repo; its plaintext twin must
+    # A locked receipt is encrypted in the repo; its plaintext twin must
     # never sit next to it in assets/uploads.
     uploads = ROOT / "assets" / "uploads"
-    leaked_quotes = []
+    leaked_receipts = []
     if uploads.is_dir():
-        for enc in sorted(uploads.glob("quote-tx-*.pdf.fcenc")):
+        for enc in sorted(uploads.glob("receipt-tx-*.pdf.fcenc")):
             if (uploads / enc.name[: -len(".fcenc")]).is_file():
-                leaked_quotes.append(enc.name[: -len(".fcenc")])
-    if leaked_quotes:
-        print("FAIL  plaintext copies of locked quotes in assets/uploads:", leaked_quotes)
+                leaked_receipts.append(enc.name[: -len(".fcenc")])
+    if leaked_receipts:
+        print("FAIL  plaintext copies of locked receipts in assets/uploads:", leaked_receipts)
         ok = False
     if missing_flag:
         print("FAIL  transactions without a Private: field:", missing_flag)
