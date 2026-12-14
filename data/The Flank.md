@@ -1046,3 +1046,21 @@
 - **Transaction was made on:** 12-10-2026
 
 ---
+
+## Transaction 87
+
+- **Withdraw of:** $8.25
+- **Deposit of:** $0.00
+- **New balance:** $5,823.01
+- **Silver holdings:** 200g, 5.6oz
+- **Gold holdings:** 1g
+- **Cash:** $1
+- **Coin:** $13.02
+- **Checking:** $61.65
+- **Savings:** $0
+- **Deep savings:** $5,747.34
+- **Private:** no
+- **Notes:** Posting of the Transaction 80 $10.00 OpenCode Go payment (see Transaction 80): Link paid November 24, 2026, bank posted December 11 as a RETRY PYMT after the first attempt returned — spent once. Re-recorded here only to cancel Transaction 83's recount put-back, offset by +$0.75 coins and +$1.00 cash found: net $8.25. Approved by Bear J. Hartjen.
+- **Transaction was made on:** 12-13-2026
+
+---

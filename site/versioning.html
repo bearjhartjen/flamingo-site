@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Versioning</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://flamingoandcactus.com/versioning.html">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root{
+    --paper:#ffffff;
+    --ink:#141414;
+    --ink2:#3d3d3d;
+    --muted:#6b6b6b;
+    --faint:#8c8c8c;
+    --rule:#c9c9c9;
+    --link:#0b2a8c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font:15px/1.55 Georgia,"Times New Roman",Times,serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- main-site link (same as The Flank ledger) ---------- */
+  .mainsite{
+    position:fixed;top:14px;left:14px;z-index:50;
+    border:1px solid var(--rule);border-radius:6px;background:var(--paper);
+    color:var(--ink2);text-decoration:none;
+    font:12px "Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;
+    padding:8px 12px;box-shadow:0 1px 3px rgba(0,0,0,.12);
+  }
+  .mainsite:hover{border-color:var(--ink);color:var(--ink)}
+  .mainsite:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+  @media print{.mainsite{display:none}}
+
+  /* ---------- masthead (same as The Flank ledger) ---------- */
+  .page{max-width:1080px;margin:0 auto;padding:26px 28px 64px}
+  .masthead{text-align:center;padding:6px 0 4px}
+  h1{
+    font-size:34px;font-weight:400;letter-spacing:2.5px;text-transform:uppercase;
+    margin:14px 0 2px;
+  }
+  .hr{height:2px;background:var(--ink);margin:0}
+  @media (max-width:560px){.page{padding-top:72px}}
+
+  /* ---------- sections ---------- */
+  section{max-width:720px;margin:34px auto 0;scroll-margin-top:64px}
+  section h2{font-size:22px;font-weight:400;letter-spacing:1px;margin:0 0 8px}
+  section p{margin:0}
+  .permalink{text-decoration:none;color:var(--faint);margin-left:.4em;opacity:.35;font-size:15px}
+  section:hover .permalink{opacity:1}
+  .permalink:hover{color:var(--link);opacity:1}
+  .permalink:focus-visible{opacity:1;outline:2px solid var(--link);outline-offset:3px}
+  @media print{.permalink{display:none}}
+</style>
+</head>
+<body>
+<a class="mainsite" href="index.html">Head to main site</a>
+<div class="page">
+  <div class="masthead">
+    <h1>Versioning</h1>
+  </div>
+  <div class="hr"></div>
+  <main>
+    <section id="major-update-definition">
+      <h2>Major hardware update definition<a href="#major-update-definition" class="permalink" aria-label="Permalink to Major hardware update definition">§</a></h2>
+      <p>A major hardware update is a large change: the first version number increases, and the update may add major new features, redesign parts of the product, or break compatibility with the previous version. This could entail adding a new user interface, more functionality or possible use cases, etc.</p>
+    </section>
+    <section id="minor-update-definition">
+      <h2>Minor hardware update definition<a href="#minor-update-definition" class="permalink" aria-label="Permalink to Minor hardware update definition">§</a></h2>
+      <p>A minor hardware update is a smaller change: a later version number increases, adding or improving features and fixing issues without breaking compatibility with the previous version. Minor updates will keep the same general function and use, possibly routing improvements, passive component additions for stability.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

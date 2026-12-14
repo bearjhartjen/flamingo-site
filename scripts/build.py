@@ -4430,7 +4430,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     write_text_atomic(out_dir / "contact-ack.html", ck)
     # A page deleted from site.json must stop being published. Earlier
     # builds never took anything down, so a removed page stayed live.
-    keep = {f"{p['slug']}.html" for p in site["pages"]} | {"404.html", "contact-ack.html", "lamoka1-dev-brain-order.html"}
+    keep = {f"{p['slug']}.html" for p in site["pages"]} | {"404.html", "contact-ack.html", "lamoka1-dev-brain-order.html", "versioning.html"}
     for stale in sorted(out_dir.glob("*.html")):
         if stale.name not in keep:
             stale.unlink()
@@ -4466,6 +4466,12 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     order_guide_src = data_path.parent / "lamoka1-dev-brain-order.html"
     if order_guide_src.is_file():
         shutil.copyfile(order_guide_src, out_dir / "lamoka1-dev-brain-order.html")
+
+    # Standalone secret Versioning page (source in data/, copied as-is,
+    # unlisted: not in site.json, not in the sitemap, linked from nowhere).
+    versioning_src = data_path.parent / "versioning.html"
+    if versioning_src.is_file():
+        shutil.copyfile(versioning_src, out_dir / "versioning.html")
 
     site_uploads = out_dir / "uploads"
     if site_uploads.exists():
