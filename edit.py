@@ -150,7 +150,8 @@ def rebuild() -> None:
     # preview ends up serving a half-written page.
     with _BUILD_LOCK:
         _refresh_build_module()
-        site_build.build(DATA, PAGES, LOGO, UPLOADS, SITE)
+        site_build.build(DATA, PAGES, LOGO, UPLOADS, SITE,
+                         favicon_path=site_build.DEFAULT_FAVICON)
 
 
 def safe_upload_name(name: str, mime: str | None = None) -> str:

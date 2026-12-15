@@ -3250,7 +3250,19 @@ SITE_JS = r'''(function () {
         if (!cached) { fallback(root); }
       });
     }
-    for (var i = 0; i < strips.length; i++) { load(strips[i]); }
+    if (!("IntersectionObserver" in window)) {
+      for (var i = 0; i < strips.length; i++) { load(strips[i]); }
+      return;
+    }
+    var near = new IntersectionObserver(function (entries) {
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j].isIntersecting) {
+          near.unobserve(entries[j].target);
+          load(entries[j].target);
+        }
+      }
+    }, { rootMargin: "300px 0px" });
+    for (var k = 0; k < strips.length; k++) { near.observe(strips[k]); }
   })();
 
   // ---- Star / Feedback burst -----------------------------------------------
@@ -3448,7 +3460,7 @@ ASSET_VERSION = _fc_hashlib.sha256(
     (SITE_CSS_MIN + "\0" + SITE_JS).encode("utf-8")).hexdigest()[:10]
 FINANCE_VERSION = _fc_hashlib.sha256(
     page_extras.FINANCE_JS.encode("utf-8")).hexdigest()[:10]
-SITE_JS_TAG = f'<script src="assets/site.js?v={ASSET_VERSION}"></script>'
+SITE_JS_TAG = f'<script defer src="assets/site.js?v={ASSET_VERSION}"></script>'
 
 
 def asset_uri(name: str, path: Path) -> str:
@@ -3657,6 +3669,33 @@ def write_assets(out_dir: Path, logo_path: Path) -> tuple:
     return logo_uri, cyber_uri
 
 
+def resource_hints(fragment: str) -> str:
+    """Preconnect only to origins this page actually uses, and preload the
+    first eager image (usually the LCP picture) before the stylesheet."""
+    hints = []
+    if "https://raw.githubusercontent.com/" in fragment:
+        hints.append('<link rel="preconnect" href="https://raw.githubusercontent.com">')
+    if "data-gh-repo=" in fragment:
+        hints.append('<link rel="preconnect" href="https://api.github.com">')
+    if 'id="giscus-wrap"' in fragment:
+        hints.append('<link rel="preconnect" href="https://giscus.app">')
+
+    pic = re.search(
+        r'<picture>\s*<source\b[^>]*\bsrcset="([^"]+)"[^>]*type="image/webp"[^>]*>\s*'
+        r'<img\b[^>]*\bfetchpriority="high"[^>]*>', fragment)
+    if pic:
+        hints.append(f'<link rel="preload" as="image" href="{pic.group(1)}" '
+                     'type="image/webp" fetchpriority="high">')
+    else:
+        img = re.search(r'<img\b[^>]*\bfetchpriority="high"[^>]*>', fragment)
+        if img:
+            src = re.search(r'\bsrc="([^"]+)"', img.group(0))
+            if src:
+                hints.append(f'<link rel="preload" as="image" href="{src.group(1)}" '
+                             'fetchpriority="high">')
+    return ("\n".join(hints) + "\n") if hints else ""
+
+
 def render_page(title: str, tagline: str, footer: str, theme: str,
                 pages, slug: str, body_html: str, logo_uri: str,
                 description: str = "", custom_css: str = "",
@@ -3714,6 +3753,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     if placed or heading_html:
         canvas = (f'  <main class="canvas">\n{heading_html}{placed}'
                   f"{cal_script}{poll_script}{set_script}\n  </main>\n")
+    hints_html = resource_hints(placed + form_block)
 
     # Badges (the star and the Feedback gem) belong to the home page. On
     # every other page they ate the top of a phone screen before the logo.
@@ -3763,9 +3803,6 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="color-scheme" content="light dark">\n'
-        '<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">\n'
-        '<meta http-equiv="Pragma" content="no-cache">\n'
-        '<meta http-equiv="Expires" content="0">\n'
         f"<title>{html.escape(page_title)}</title>\n"
         f'<meta name="description" content="{html.escape(desc, quote=True)}">\n'
         + robots_meta +
@@ -3773,7 +3810,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         f'<link rel="alternate" type="application/rss+xml" title="{html.escape(title, quote=True)} Latest (RSS)" href="/{FEED_PATH}">\n'
         f'<link rel="icon" type="image/png" href="{favicon_uri}">\n'
         f'<link rel="apple-touch-icon" sizes="512x512" href="{touch_icon_uri}">\n'
-        '<link rel="preconnect" href="https://raw.githubusercontent.com">\n'
+        + hints_html +
         f'<meta property="og:title" content="{html.escape(page_title, quote=True)}">\n'
         f'<meta property="og:description" content="{html.escape(desc, quote=True)}">\n'
         f'<meta property="og:type" content="website">\n'
@@ -3782,7 +3819,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         '<meta name="twitter:card" content="summary_large_image">\n'
         + structured_data(canon, page_title, timestamp) + "\n"
         + css_link() + "\n"
-        + custom_style_block(custom_css) +
+        + custom_style_block(custom_css)
+        + SITE_JS_TAG + "\n" +
         "</head>\n"
         f'<body data-theme="{theme}" data-default-theme="{theme}" data-page="{html.escape(slug, quote=True)}">\n'
         f"{THEME_BOOT_TAG}"
@@ -3810,7 +3848,6 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         # a visited page plays the soft arrival flash + rise -- no portal,
         # no soft fade, no "no animation" mode. All transform, opacity, and
         # canvas only -- respects prefers-reduced-motion (skips the canvas).
-        f"{SITE_JS_TAG}\n"
         "</body>\n"
         "</html>\n"
     )
@@ -4346,7 +4383,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     data/pages/. A check or CI build passes False: a verification run must
     never edit the sources it is verifying."""
     if favicon_path is None:
-        favicon_path = logo_path
+        favicon_path = DEFAULT_FAVICON if DEFAULT_FAVICON.is_file() else logo_path
     if word_day is None:
         word_day = resolve_word_day()
     nexus_word = pick_nexus_word(load_words(data_path.parent / "words.txt"), word_day)
@@ -4539,6 +4576,16 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                and "assets/site.js?v=" in idx,
                "pages link the shared assets instead of embedding them")
         expect(len(idx.encode("utf-8")) < 30000, "home page HTML stays small (<30 KB)")
+        expect('rel="preload" as="image"' in idx
+               and 'lamoka1-2-render-top-440.webp' in idx.split('</head>')[0],
+               "the home hero image is preloaded before the stylesheet")
+        expect('rel="preconnect" href="https://raw.githubusercontent.com"' in idx
+               and 'rel="preconnect" href="https://api.github.com"' in idx,
+               "the home page preconnects only the origins it uses")
+        expect('<script defer src="assets/site.js?v=' in idx.split('</head>')[0],
+               "site.js is deferred in the head so it downloads without blocking")
+        expect('http-equiv="Cache-Control"' not in idx,
+               "stale no-cache meta tags are gone")
         idx = idx + "\n" + _css + "\n" + _js
         expect(len(idx) > 0, "index.html non-empty")
         expect(html.escape(site["title"]) in idx, "title present")
@@ -4809,6 +4856,22 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('class="sitenav"' in nf_html and 'href="/products.html"' in nf_html,
                "404 page carries the normal menu, with absolute links (it is served at any path)")
         expect((tmp / "favicon.png").is_file(), "favicon.png built")
+        _contact_head = (tmp / "contact.html").read_text(encoding="utf-8").split("</head>")[0]
+        expect("raw.githubusercontent.com" not in _contact_head
+               and "api.github.com" not in _contact_head
+               and "giscus.app" not in _contact_head,
+               "pages without remote images or widgets carry no unused preconnects")
+        _giscus_page = (tmp / "giscus.html").read_text(encoding="utf-8")
+        expect('rel="preconnect" href="https://giscus.app"' in _giscus_page,
+               "the forum page preconnects to giscus.app")
+        _products_head = (tmp / "products.html").read_text(encoding="utf-8").split("</head>")[0]
+        expect('rel="preconnect" href="https://raw.githubusercontent.com"' in _products_head
+               and 'rel="preload" as="image"' in _products_head,
+               "the products page preconnects to raw GitHub and preloads its first render")
+        _fin_page = (tmp / "financials.html").read_text(encoding="utf-8")
+        expect('<script defer src="assets/chart.umd.min.js' in _fin_page
+               and '<script defer src="assets/finance.js' in _fin_page,
+               "the finance chart scripts are deferred")
         expect((tmp / "apple-touch-icon.png").is_file(), "apple-touch-icon.png built")
         expect(f'rel="icon" type="image/png" href="{FAVICON_URI}"' in idx,
                "pages use the transparent favicon")

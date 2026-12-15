@@ -272,7 +272,19 @@
         if (!cached) { fallback(root); }
       });
     }
-    for (var i = 0; i < strips.length; i++) { load(strips[i]); }
+    if (!("IntersectionObserver" in window)) {
+      for (var i = 0; i < strips.length; i++) { load(strips[i]); }
+      return;
+    }
+    var near = new IntersectionObserver(function (entries) {
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j].isIntersecting) {
+          near.unobserve(entries[j].target);
+          load(entries[j].target);
+        }
+      }
+    }, { rootMargin: "300px 0px" });
+    for (var k = 0; k < strips.length; k++) { near.observe(strips[k]); }
   })();
 
   // ---- Star / Feedback burst -----------------------------------------------

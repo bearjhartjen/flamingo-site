@@ -251,8 +251,8 @@ def finance_section_html(data: dict, asset_version: str = "") -> str:
   <p class="ac fin-cta"><a href="flank/" class="btn">See every transaction in The Flank</a></p>
   <noscript><p class="fin-note">JavaScript is off, so the month filter and chart cannot run. The all-time totals above are still correct, and the full ledger is <a href="flank/">in The Flank</a>.</p></noscript>
   <script type="application/json" id="flank-finance-data">{payload}</script>
-  <script src="assets/chart.umd.min.js?v={CHART_VERSION}"></script>
-  <script src="assets/finance.js?v={html.escape(version)}"></script>
+  <script defer src="assets/chart.umd.min.js?v={CHART_VERSION}"></script>
+  <script defer src="assets/finance.js?v={html.escape(version)}"></script>
 </section>'''
 
 
@@ -625,7 +625,26 @@ _GISCUS_TEMPLATE = r'''<div class="giscus-wrap" id="giscus-wrap">
       if (!loaded) { showFallback(); hideFrame(); }
     }, 8000);
   }
-  mount();
+  var started = false;
+  function start() {
+    if (started) { return; }
+    started = true;
+    mount();
+  }
+  if ("IntersectionObserver" in window) {
+    var near = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          near.disconnect();
+          start();
+          break;
+        }
+      }
+    }, { rootMargin: "300px 0px" });
+    near.observe(wrap || host);
+  } else {
+    start();
+  }
   new MutationObserver(function () {
     var next = frameTheme();
     if (next === current) { return; }
