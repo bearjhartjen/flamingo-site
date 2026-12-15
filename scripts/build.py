@@ -3675,8 +3675,6 @@ def resource_hints(fragment: str) -> str:
     hints = []
     if "https://raw.githubusercontent.com/" in fragment:
         hints.append('<link rel="preconnect" href="https://raw.githubusercontent.com">')
-    if "data-gh-repo=" in fragment:
-        hints.append('<link rel="preconnect" href="https://api.github.com">')
     if 'id="giscus-wrap"' in fragment:
         hints.append('<link rel="preconnect" href="https://giscus.app">')
 
@@ -4580,8 +4578,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                and 'lamoka1-2-render-top-440.webp' in idx.split('</head>')[0],
                "the home hero image is preloaded before the stylesheet")
         expect('rel="preconnect" href="https://raw.githubusercontent.com"' in idx
-               and 'rel="preconnect" href="https://api.github.com"' in idx,
-               "the home page preconnects only the origins it uses")
+               and 'rel="preconnect" href="https://api.github.com"' not in idx,
+               "the home page preconnects only the origins it uses on load")
         expect('<script defer src="assets/site.js?v=' in idx.split('</head>')[0],
                "site.js is deferred in the head so it downloads without blocking")
         expect('http-equiv="Cache-Control"' not in idx,
@@ -4861,6 +4859,8 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                and "api.github.com" not in _contact_head
                and "giscus.app" not in _contact_head,
                "pages without remote images or widgets carry no unused preconnects")
+        expect("api.github.com" not in (tmp / "index.html").read_text(encoding="utf-8").split("</head>")[0],
+               "lazy GitHub strips do not preconnect on initial load")
         _giscus_page = (tmp / "giscus.html").read_text(encoding="utf-8")
         expect('rel="preconnect" href="https://giscus.app"' in _giscus_page,
                "the forum page preconnects to giscus.app")
