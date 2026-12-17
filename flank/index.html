@@ -695,7 +695,7 @@ function syncAllocationLegend(vals){
     return '<li tabindex="0" data-cat="' + v.cat + '"><span class="swatch ' + ALLOC_CLASS[v.cat] + '"></span>'
       + '<span class="cat">' + ALLOC_LABEL_FULL[v.cat] + '</span>'
       + '<span class="amt">' + money(v.value) + '</span>'
-      + '<span class="pct">' + pct.toFixed(1) + '%</span></li>';
+      + '<span class="pct">' + pct.toFixed(3) + '%</span></li>';
   }).join("");
   legend.querySelectorAll("li").forEach(li => {
     const cat = li.dataset.cat;
