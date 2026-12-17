@@ -625,7 +625,7 @@ def _clean_href(href: str) -> str | None:
 
 
 _REMOTE_IMG = re.compile(
-    r"https://raw\.githubusercontent\.com/bearjhartjen/"
+    r"https://raw\.githubusercontent\.com/flamingoandcactus/"
     r"(?:Lamoka1-half|Lamoka1-DEV-Brain|U-till)/master/Images/[A-Za-z0-9._-]+\.(?:webp|png)")
 
 def _clean_src(src: str) -> str | None:
@@ -1633,7 +1633,7 @@ LD_ORG_NODES = [
             "name": "Bear J. Hartjen",
             "jobTitle": "Manager",
             "url": f"https://{CUSTOM_DOMAIN}/people.html",
-            "sameAs": ["https://github.com/bearjhartjen"],
+            "sameAs": ["https://github.com/flamingoandcactus"],
         },
     },
     {
@@ -1679,7 +1679,7 @@ STAR_SUB = "Click me"
 FOOTER_LINKS = (("latest", "News"), ("feedback", "Feedback"),
                 ("promotional", "Promotional"), ("receipts", "Receipts"),
                 ("settings", "Settings"))
-FOOTER_EXTERNAL_LINKS = (("Logo", "https://github.com/bearjhartjen/Flamingoncactuslogo"),)
+FOOTER_EXTERNAL_LINKS = (("Logo", "https://github.com/flamingoandcactus/Flamingoncactuslogo"),)
 
 # Inbox for the contact form. Submissions POST here and FormSubmit forwards
 # them to this address (first submission needs a one-time activation click
@@ -3535,16 +3535,16 @@ _IMAGE_SIZES: dict = {}
 # They have no local file to measure, so their intrinsic size is recorded
 # here to keep the page from jumping while they load.
 REMOTE_IMAGE_SIZES: dict = {
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp": (1064, 1064),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp": (440, 440),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-iso.webp": (1064, 784),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-bottom.webp": (1064, 1064),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp": (1064, 448),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-iso.webp": (1064, 704),
-    "https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-bottom.webp": (1064, 448),
-    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-top.webp": (672, 1064),
-    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-iso.webp": (1064, 784),
-    "https://raw.githubusercontent.com/bearjhartjen/U-till/master/Images/u-till-render-bottom.webp": (672, 1064),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-top.webp": (1064, 1064),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp": (440, 440),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-iso.webp": (1064, 784),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-bottom.webp": (1064, 1064),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-top.webp": (1064, 448),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-iso.webp": (1064, 704),
+    "https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-DEV-Brain/master/Images/lamoka1-dev-brain-render-bottom.webp": (1064, 448),
+    "https://raw.githubusercontent.com/flamingoandcactus/U-till/master/Images/u-till-render-top.webp": (672, 1064),
+    "https://raw.githubusercontent.com/flamingoandcactus/U-till/master/Images/u-till-render-iso.webp": (1064, 784),
+    "https://raw.githubusercontent.com/flamingoandcactus/U-till/master/Images/u-till-render-bottom.webp": (672, 1064),
 }
 
 
@@ -4892,20 +4892,20 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect(size_images('<img src="uploads/a.png" width="10" height="20" alt="">', {"a.png": (640, 480)}) ==
                '<img src="uploads/a.png" width="10" height="20" alt="">',
                "image sizes written by hand are never overwritten")
-        good = ("https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/"
+        good = ("https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/"
                 "master/Images/lamoka1-2-render-top.webp")
         expect(good in sanitize(f'<img src="{good}" alt="x">'),
                "sanitizer keeps a render URL from the product repos")
-        utill = ("https://raw.githubusercontent.com/bearjhartjen/U-till/"
+        utill = ("https://raw.githubusercontent.com/flamingoandcactus/U-till/"
                  "master/Images/u-till-render-top.webp")
         expect(utill in sanitize(f'<img src="{utill}" alt="x">'),
                "sanitizer keeps the U-till render URL from its repo")
-        for bad in (good.replace("bearjhartjen", "someoneelse"),
+        for bad in (good.replace("flamingoandcactus", "someoneelse"),
                     good.replace("https://", "http://"),
                     good.replace("/master/", "/main/"),
                     good + "?x=1",
                     good.replace("/Images/", "/Images/../"),
-                    utill.replace("bearjhartjen", "someoneelse"),
+                    utill.replace("flamingoandcactus", "someoneelse"),
                     utill.replace("/master/", "/main/"),
                     utill + "?x=1"):
             expect(bad not in sanitize(f'<img src="{bad}" alt="x">'),
@@ -4913,11 +4913,11 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('width="1064" height="1064"' in size_images(f'<img src="{good}" alt="">', {}),
                "the Lamoka1/2 render gets its intrinsic size")
         expect('width="1064" height="448"' in size_images(
-                   '<img src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/'
+                   '<img src="https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-DEV-Brain/'
                    'master/Images/lamoka1-dev-brain-render-top.webp" alt="">', {}),
                "the DEV-Brain render gets its intrinsic size")
         expect('width="440" height="440"' in size_images(
-                   '<img src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/'
+                   '<img src="https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/'
                    'master/Images/lamoka1-2-render-top-440.webp" alt="">', {}),
                "the home-page thumbnail gets its intrinsic size")
 
@@ -5477,7 +5477,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             expect("giscus.html" in sm, "sitemap lists the Giscus-ting page")
         expect('href="settings.html"' in idx and 'class="footlinks"' in idx,
                "the footer carries the Settings link (and the other small links)")
-        expect('href="https://github.com/bearjhartjen/Flamingoncactuslogo"' in idx
+        expect('href="https://github.com/flamingoandcactus/Flamingoncactuslogo"' in idx
                and 'target="_blank"' in idx,
                "the footer carries the external Logo link next to Settings")
         expect('href="promotional.html"' in idx and '>Promotional</a>' in idx,
@@ -5532,13 +5532,13 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("star-badge" not in products_html and "gem-badge" not in products_html,
                "subpages carry no badges")
         expect(products_html.count('class="gh-repo"') == 3
-               and 'data-gh-repo="bearjhartjen/Lamoka1-half"' in products_html
-               and 'data-gh-repo="bearjhartjen/Lamoka1-DEV-Brain"' in products_html
-               and 'data-gh-repo="bearjhartjen/U-till"' in products_html,
+               and 'data-gh-repo="flamingoandcactus/Lamoka1-half"' in products_html
+               and 'data-gh-repo="flamingoandcactus/Lamoka1-DEV-Brain"' in products_html
+               and 'data-gh-repo="flamingoandcactus/U-till"' in products_html,
                "each product carries its own live GitHub strip")
         expect("[github-stats:" not in products_html,
                "the GitHub strip marker never leaks onto the product page")
-        expect('data-gh-repo="bearjhartjen/flamingo-site"' in home_html,
+        expect('data-gh-repo="flamingoandcactus/flamingo-site"' in home_html,
                "the home page ends with the website's own repository strip")
         expect("[github-stats:" not in home_html,
                "the GitHub strip marker never leaks onto the home page")
@@ -5620,14 +5620,14 @@ process.stdout.write(JSON.stringify(out));
                "sanitize_poll clamps a bad form_height into 400-2000")
         products_html = (tmp / "products.html").read_text(encoding="utf-8")
         index_html = (tmp / "index.html").read_text(encoding="utf-8")
-        expect("raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/"
+        expect("raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/"
                "lamoka1-2-render-top.webp" in products_html
-               and "raw.githubusercontent.com/bearjhartjen/Lamoka1-DEV-Brain/master/Images/"
+               and "raw.githubusercontent.com/flamingoandcactus/Lamoka1-DEV-Brain/master/Images/"
                    "lamoka1-dev-brain-render-top.webp" in products_html
-               and "raw.githubusercontent.com/bearjhartjen/U-till/master/Images/"
+               and "raw.githubusercontent.com/flamingoandcactus/U-till/master/Images/"
                    "u-till-render-top.webp" in products_html,
                "the products page links the renders from their repos")
-        expect("raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/"
+        expect("raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/"
                "lamoka1-2-render-top-440.webp" in index_html,
                "the home page links its thumbnail from the repo")
         expect("uploads/lamoka1-2-render" not in products_html

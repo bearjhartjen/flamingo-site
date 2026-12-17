@@ -1,4 +1,4 @@
-<p class="ac"><a href="https://github.com/bearjhartjen/flamingo-site/discussions" class="btn" target="_blank" rel="noopener">Open on GitHub</a></p>
+<p class="ac"><a href="https://github.com/flamingoandcactus/flamingo-site/discussions" class="btn" target="_blank" rel="noopener">Open on GitHub</a></p>
 
 <div class="card">
 <h2>Talk in the open</h2>
@@ -8,4 +8,4 @@
 
 <p>[giscus]</p>
 
-<p>Comments are stored in the <a href="https://github.com/bearjhartjen/flamingo-site/discussions">bearjhartjen/flamingo-site</a> GitHub Discussions. The embed only loads on this page. We do not run ads or tracking on it.</p>
+<p>Comments are stored in the <a href="https://github.com/flamingoandcactus/flamingo-site/discussions">flamingoandcactus/flamingo-site</a> GitHub Discussions. The embed only loads on this page. We do not run ads or tracking on it.</p>

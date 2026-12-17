@@ -3,9 +3,9 @@
 <p>This website is dedicated to all things Flamingo &amp; Cactus.</p>
 </div>
 
-<p class="ac"><a href="products.html"><img class="secimg small icenter" src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp" alt="Top view of the Lamoka1/2 inverter board"></a></p>
+<p class="ac"><a href="products.html"><img class="secimg small icenter" src="https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-top-440.webp" alt="Top view of the Lamoka1/2 inverter board"></a></p>
 
-<p class="ac">This is the Lamoka1/2 inverter, our largest project to date, which turns 12 V DC into 120 V AC. It&#x27;s an open project so its hardware and firmware are <a href="products.html">built in the open</a>, every file being hosted on <a href="https://github.com/bearjhartjen/Lamoka1-half">GitHub</a>.</p>
+<p class="ac">This is the Lamoka1/2 inverter, our largest project to date, which turns 12 V DC into 120 V AC. It&#x27;s an open project so its hardware and firmware are <a href="products.html">built in the open</a>, every file being hosted on <a href="https://github.com/flamingoandcactus/Lamoka1-half">GitHub</a>.</p>
 
 <h2 class="sec" style="font-size:28px">Who we are</h2>
 
@@ -23,6 +23,6 @@
 
 <p>This website is open source too. The builder, the page cleaner, the Flank ledger generator and the chart code are all in the same repository, with the history of every change behind them. If something here is wrong, you can read exactly how it works and show us the fix.</p>
 
-<p>[github-stats:bearjhartjen/flamingo-site|This website is open source]</p>
+<p>[github-stats:flamingoandcactus/flamingo-site|This website is open source]</p>
 
-<p class="ac">This site is hosted on GitHub through <a href="https://github.com/bearjhartjen/flamingo-site">GitHub pages</a> and its domain was purchased through GoDaddy. </p>
+<p class="ac">This site is hosted on GitHub through <a href="https://github.com/flamingoandcactus/flamingo-site">GitHub pages</a> and its domain was purchased through GoDaddy. </p>

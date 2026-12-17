@@ -663,7 +663,7 @@ def giscus_block(cfg: dict | None) -> str:
     cfg = cfg or {}
     repo = str(cfg.get("repo", "")).strip()
     discussions = "https://github.com/" + repo + "/discussions" if REPO_RE.match(repo) else \
-        "https://github.com/bearjhartjen/flamingo-site/discussions"
+        "https://github.com/flamingoandcactus/flamingo-site/discussions"
     if not (REPO_RE.match(repo) and cfg.get("repo_id") and cfg.get("category_id")):
         return (
             '<div class="giscus-wrap"><p class="giscus-fallback">The embedded forum is not '

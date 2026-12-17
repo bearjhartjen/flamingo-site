@@ -210,7 +210,7 @@ HTML snippets:
 <p><a class="btn" href="uploads/file.pdf" target="_blank" rel="noopener">Open PDF</a></p>
 
 <p class="ac"><img class="secimg medium icenter"
-  src="https://raw.githubusercontent.com/bearjhartjen/Lamoka1-half/master/Images/lamoka1-2-render-top.webp"
+  src="https://raw.githubusercontent.com/flamingoandcactus/Lamoka1-half/master/Images/lamoka1-2-render-top.webp"
   alt="Top view of the Lamoka1/2 inverter board"></p>
 
 <div class="gallery">
@@ -292,10 +292,10 @@ Two sources, never mixed:
    raw URL. Never copy a render into `flamingo-site`; the build fails if a
    file with "render" in its name appears under `assets/`.
    Available renders (top / iso / bottom) live in:
-   - `bearjhartjen/Lamoka1-half` → `Images/lamoka1-2-render-{top,top-440,iso,bottom}.webp`
-   - `bearjhartjen/Lamoka1-DEV-Brain` → `Images/lamoka1-dev-brain-render-{top,iso,bottom}.webp`
-   - `bearjhartjen/U-till` → `Images/u-till-render-{top,iso,bottom}.webp`
-   Use `https://raw.githubusercontent.com/bearjhartjen/<repo>/master/Images/<file>`.
+   - `flamingoandcactus/Lamoka1-half` → `Images/lamoka1-2-render-{top,top-440,iso,bottom}.webp`
+   - `flamingoandcactus/Lamoka1-DEV-Brain` → `Images/lamoka1-dev-brain-render-{top,iso,bottom}.webp`
+   - `flamingoandcactus/U-till` → `Images/u-till-render-{top,iso,bottom}.webp`
+   Use `https://raw.githubusercontent.com/flamingoandcactus/<repo>/master/Images/<file>`.
    Add the intrinsic size to `REMOTE_IMAGE_SIZES` in `build.py` so the page
    does not jump while loading.
 2. **Local uploads** go in `assets/uploads/` (pictures and PDFs only) and
