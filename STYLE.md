@@ -28,17 +28,17 @@ or `assets/` and rebuild.
 ## Build, preview, publish
 
 ```sh
-cd ~/Flamingo&Cactus/flamingo-site
-
-python3 scripts/build.py --check   # verify: builds to a temp dir, runs content checks
+sh scripts/ci.sh                    # full portable check (same as GitHub Actions)
+python3 scripts/build.py --check    # verify: builds to a temp dir, runs content checks
 python3 scripts/build.py            # build data/ -> site/
 ./launch.sh                         # build, serve http://127.0.0.1:8768/, open a browser
 ```
 
-`--check` must pass before publishing. `site/` is published to the
-`gh-pages` branch by `.github/workflows/gh-pages.yml` on every push to
-`main` (and once a day, because the events calendar depends on today's
-date). `site/CNAME` carries `flamingoandcactus.com`.
+`sh scripts/ci.sh` must pass before publishing (it includes `--check`). `site/`
+is published to the `gh-pages` branch by `.github/workflows/gh-pages.yml` on
+every push to `main` (and once a day, because the events calendar depends on
+today's date); that workflow verifies first and builds offline on
+`ubuntu-latest`. `site/CNAME` carries `flamingoandcactus.com`.
 
 ## Design tokens
 

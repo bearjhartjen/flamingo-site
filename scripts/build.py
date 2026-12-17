@@ -40,9 +40,29 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
-from zoneinfo import ZoneInfo
+try:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+except ImportError:  # pragma: no cover - very old Python
+    ZoneInfo = None
+    ZoneInfoNotFoundError = Exception
 
 import page_extras
+
+
+def _eastern_tz():
+    """America/New_York when tzdata exists, else a fixed EST fallback.
+
+    Windows ships no IANA timezone database unless the tzdata package is
+    installed; a stdlib-only site should still build there."""
+    if ZoneInfo is not None:
+        try:
+            return ZoneInfo("America/New_York")
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            pass
+    return datetime.timezone(datetime.timedelta(hours=-5), "EST")
+
+
+EASTERN = _eastern_tz()
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA = ROOT / "data" / "site.json"
@@ -174,7 +194,7 @@ def write_text_atomic(path: Path, text: str) -> None:
     see a half-written page during a rebuild."""
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         os.chmod(tmp, 0o644)
         os.replace(tmp, str(path))
@@ -1847,6 +1867,20 @@ def load_words(path: Path) -> list[str]:
     return words
 
 
+# A fixed "today" for reproducible builds (--today, or set by
+# scripts/check_site.py when rebuilding a committed site as of its commit day).
+TODAY_OVERRIDE: datetime.date | None = None
+# An explicit source date (from site/build-info.json) so a copy without git
+# still reproduces the same lastmod/dateModified stamps. "" means None.
+SOURCE_DATE_OVERRIDE: str | None = None
+
+
+def today_date() -> datetime.date:
+    if TODAY_OVERRIDE is not None:
+        return TODAY_OVERRIDE
+    return datetime.datetime.now(EASTERN).date()
+
+
 def resolve_word_day(cli_date: str | None = None) -> datetime.date:
     """The day whose word is shown: --date, then $FC_WORD_DATE, then today ET."""
     if cli_date is not None:
@@ -1854,7 +1888,7 @@ def resolve_word_day(cli_date: str | None = None) -> datetime.date:
     else:
         value = os.environ.get("FC_WORD_DATE")
         if value is None:
-            return datetime.datetime.now(ZoneInfo("America/New_York")).date()
+            return datetime.datetime.now(EASTERN).date()
     text = str(value)
     if not DATE_ONLY_RE.fullmatch(text):
         raise SystemExit(
@@ -2212,7 +2246,7 @@ CONTACT_FORM_HTML = contact_form_html()
 
 def calendar_cards_html(events: list, for_builder: bool = False) -> str:
     """Render chronological event cards with a collapsible past section."""
-    today = datetime.date.today()
+    today = today_date()
     upcoming, past = [], []
     for ev in events:
         try:
@@ -2282,7 +2316,7 @@ def calendar_static_html(events: list, year: int, month: int,
     month_name = _MONTH_SHORT[month - 1]
     first_dow = _calendar.monthrange(year, month)[0]
     days = _calendar.monthrange(year, month)[1]
-    today = datetime.date.today()
+    today = today_date()
     by_day: dict = {}
     for ev in events:
         if ev.get("y") == year and ev.get("m") == month:
@@ -2334,7 +2368,7 @@ def place_calendar_static(body_html: str, year: int | None = None,
     if not marker_re.search(body_html):
         return body_html
     if year is None or month is None:
-        today = datetime.date.today()
+        today = today_date()
         y, m = today.year, today.month
         if events:
             near = min(events, key=lambda e: (e["y"], e["m"], e["d"]))
@@ -2424,7 +2458,7 @@ def _parse_list_events(body_html: str) -> list[dict]:
     spans = []
     for m in re.finditer(r"<(p|li)(?:[^>]*)>(.*?)</\1\s*>", body_html, re.S | re.I):
         spans.append((m.start(), m.group(2)))
-    today = datetime.date.today()
+    today = today_date()
     events: list[dict] = []
     for i, (_pos, frag) in enumerate(spans):
         text = _event_block_text(frag)
@@ -2691,7 +2725,8 @@ def _poll_open(poll: dict, today: datetime.date) -> bool:
 def _poll_date_text(poll: dict) -> str:
     def fmt(value):
         try:
-            return datetime.date.fromisoformat(value).strftime("%B %-d, %Y")
+            d = datetime.date.fromisoformat(value)
+            return f"{d:%B} {d.day}, {d.year}"
         except ValueError:
             return value
     opens, closes = poll.get("opens", ""), poll.get("closes", "")
@@ -2741,7 +2776,7 @@ def place_polls(body_html: str, polls_doc: dict | None = None) -> tuple[str, str
     if not marker_re.search(body_html):
         return body_html, ""
     doc = polls_doc or POLL_DEFAULTS
-    today = datetime.date.today()
+    today = today_date()
     parts = []
     form_count = 0
     for poll in doc.get("polls", []):
@@ -4256,7 +4291,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
                 favicon_uri: str = "",
                 touch_icon_uri: str = "",
                 timestamp: str | None = None,
-                cyber_logo_uri: str = "") -> str:
+                cyber_logo_uri: str = "",
+                nexus_words: list[str] | None = None) -> str:
     favicon_uri = favicon_uri or FAVICON_URI
     touch_icon_uri = touch_icon_uri or TOUCH_URI
     page_meta = next((p for p in pages if p["slug"] == slug), {})
@@ -4302,6 +4338,28 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
     if placed or heading_html:
         canvas = (f'  <main class="canvas">\n{heading_html}{placed}'
                   f"{cal_script}{poll_script}{set_script}\n  </main>\n")
+    words_json = json.dumps(nexus_words or []).replace("</", "<\\/")
+    nexus_script = ""
+    if slug == "index" and nexus_words:
+        # Keeps the welcome word current at ET midnight even if the daily
+        # GitHub Actions build is late, skipped or the page stays open.
+        # No text is changed when JavaScript is off: the build already
+        # rendered today's word into the heading.
+        nexus_script = (
+            '<script>(function(){var el=document.getElementById("welcome-word");'
+            'if(!el)return;var words=' + words_json + ';'
+            'function ordinal(){try{var p=new Intl.DateTimeFormat("en-US",'
+            '{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"})'
+            '.formatToParts(new Date()),y=0,m=0,d=0;for(var i=0;i<p.length;i++){'
+            'var t=p[i];if(t.type==="year")y=+t.value;else if(t.type==="month")m=+t.value;'
+            'else if(t.type==="day")d=+t.value;}'
+            'return Math.floor(Date.UTC(y,m-1,d)/86400000)+719163;}catch(e){return 0;}}'
+            'function update(){var n=ordinal();if(!n||!words.length)return;'
+            'var word=words[n%words.length],text=el.textContent,'
+            'next=text.replace(/\\S+(\\s*)$/,word+"$1");'
+            'if(next!==text)el.textContent=next;}'
+            'update();setInterval(update,60000);})();</script>\n'
+        )
     hints_html = resource_hints(placed + form_block)
 
     # Badges (the star and the Feedback gem) belong to the home page. On
@@ -4398,6 +4456,7 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         # a visited page plays the soft arrival flash + rise -- no portal,
         # no soft fade, no "no animation" mode. All transform, opacity, and
         # canvas only -- respects prefers-reduced-motion (skips the canvas).
+        f"{nexus_script}"
         "</body>\n"
         "</html>\n"
     )
@@ -4852,6 +4911,8 @@ def commit_timestamp(repo_root: Path | None = None,
     dirtied the tree after every commit and never settled."""
     root = ROOT if repo_root is None else repo_root
     data = DEFAULT_DATA if data_path is None else Path(data_path)
+    if SOURCE_DATE_OVERRIDE is not None:
+        return SOURCE_DATE_OVERRIDE or None
     try:
         dirty = subprocess.run(
             ["git", "-C", str(root), "status", "--porcelain", "--", str(data)],
@@ -4859,7 +4920,7 @@ def commit_timestamp(repo_root: Path | None = None,
             text=True, check=False,
         )
         if dirty.returncode == 0 and dirty.stdout.strip():
-            return datetime.date.today().isoformat()
+            return today_date().isoformat()
         done = subprocess.run(
             ["git", "-C", str(root), "log", "-1", "--format=%cs", "--", str(data)],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -5002,7 +5063,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
         favicon_path = DEFAULT_FAVICON if DEFAULT_FAVICON.is_file() else logo_path
     if word_day is None:
         word_day = resolve_word_day()
-    nexus_word = pick_nexus_word(load_words(data_path.parent / "words.txt"), word_day)
+    nexus_words = load_words(data_path.parent / "words.txt")
+    nexus_word = pick_nexus_word(nexus_words, word_day)
     if uploads_dir.name == "uploads" and uploads_dir.parent.name == "assets":
         reject_asset_renders(uploads_dir.parent)
     site = load_site(data_path)
@@ -5064,7 +5126,8 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
                         favicon_uri=favicon_uri,
                         touch_icon_uri=touch_uri,
                         timestamp=timestamp,
-                        cyber_logo_uri=cyber_logo_uri))
+                        cyber_logo_uri=cyber_logo_uri,
+                        nexus_words=nexus_words))
     nf = (NOTFOUND.replace("__CSSLINK__", css_link("/"))
           .replace("__CSS__", safe_custom_css(site.get("custom_css", "")))
           .replace("__THEMEBOOT__", THEME_BOOT_TAG)
@@ -5132,6 +5195,12 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     shutil.copyfile(favicon_path, out_dir / "favicon.png")
     write_text_atomic(out_dir / ".nojekyll", "")
     write_text_atomic(out_dir / "CNAME", CUSTOM_DOMAIN + "\n")
+    # Reproducible-build metadata: lets check_site.py rebuild a committed
+    # site/ on any machine, even without .git or the network.
+    write_text_atomic(out_dir / "build-info.json", json.dumps({
+        "source_date": timestamp,
+        "today": today_date().isoformat(),
+    }, indent=2, sort_keys=True) + "\n")
     write_text_atomic(out_dir / "robots.txt",
         f"User-agent: *\nAllow: /\nSitemap: https://{CUSTOM_DOMAIN}/sitemap.xml\n")
     # Sitemap = "index this", robots meta = "don't". The nav's hidden flag
@@ -5295,8 +5364,9 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect("badgepop" in idx and "arrivefade" in idx and "comicko" in idx,
                "comic only: badge pop, ink burst, and soft arrival flash all present")
         warp_scripts = idx.lower().count("<script")
-        expect(warp_scripts == 3 and "ld+json" in idx.lower(),
-               "built pages carry only the theme, burst and structured-data scripts")
+        expect(warp_scripts == 4 and "ld+json" in idx.lower()
+               and 'id="welcome-word"' in idx,
+               "home carries theme, burst, structured-data and daily-word scripts")
         expect('name="description"' in idx and html.escape(
                    next((p.get("description") or site["description"])
                         for p in site["pages"] if p["slug"] == "index"))[:40] in idx,
@@ -6303,6 +6373,10 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                "the daily word token never leaks onto the home page")
         expect(f"Welcome to our open {expected_word}" in home_html,
                "the home page welcomes with the day's approved word")
+        expect('id="welcome-word"' in home_html
+               and "America/New_York" in home_html
+               and "setInterval(update" in home_html,
+               "the home page word updates itself at ET midnight in the browser")
         expect('<button type="button" class="footrow themetoggle" id="theme-toggle">' in home_html,
                "the footer theme button is wired for site.js")
         _poll_markup, _poll_js = place_polls(
@@ -6521,8 +6595,25 @@ def main(argv=None):
     ap.add_argument("--date", default=None,
                     help="word-rotation day (YYYY-MM-DD); overrides $FC_WORD_DATE; "
                          "default: today in America/New_York")
+    ap.add_argument("--today", default=None,
+                    help="fixed date (YYYY-MM-DD) for date-dependent output "
+                         "(events, polls, dirty timestamp); reproducible builds")
     args = ap.parse_args(argv)
-    word_day = resolve_word_day(args.date)
+    global TODAY_OVERRIDE
+    if args.today is not None:
+        text = str(args.today)
+        if not DATE_ONLY_RE.fullmatch(text):
+            raise SystemExit(
+                f"error: invalid --today date {args.today!r}: expected YYYY-MM-DD")
+        try:
+            TODAY_OVERRIDE = datetime.date.fromisoformat(text)
+        except ValueError:
+            raise SystemExit(
+                f"error: invalid --today date {args.today!r}: expected YYYY-MM-DD") from None
+    if args.date is None and "FC_WORD_DATE" not in os.environ and TODAY_OVERRIDE is not None:
+        word_day = TODAY_OVERRIDE
+    else:
+        word_day = resolve_word_day(args.date)
     reject_asset_renders(ROOT / "assets")
     if args.check:
         check(args.data.expanduser().resolve(), args.pages.expanduser().resolve(),

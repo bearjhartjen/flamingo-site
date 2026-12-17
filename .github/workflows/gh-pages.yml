@@ -8,15 +8,24 @@ name: Publish to the gh-pages branch
 on:
   push:
     branches: [main]
-  # Rebuild once a day: the events calendar and poll open/closed states are
-  # worked out with today's date, so a static build goes stale until the
-  # next push. This keeps the live copy honest.
+  # Rebuild daily shortly after midnight Eastern: the daily word, events
+  # calendar and poll states are worked out from today's ET date. Two UTC
+  # times cover EST and EDT; the second is a no-op when the first already
+  # built the new day. The homepage also updates the word in the browser
+  # at ET midnight, so a late run never leaves yesterday's word up.
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "5 4 * * *"
+    - cron: "5 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  TZ: America/New_York
+  LC_ALL: C.UTF-8
+  PYTHONHASHSEED: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
 
 concurrency:
   group: gh-pages-publish
@@ -28,21 +37,28 @@ jobs:
   publish:
     name: Publish to gh-pages
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      - name: Verify before publishing
+        run: sh scripts/ci.sh
 
       - name: Build site
         run: |
           set -euo pipefail
-          python3 scripts/build.py --no-write-back
+          # Offline and deterministic: translations already live in data/i18n,
+          # so publishing never depends on the network or a local machine.
+          python3 scripts/build.py --no-write-back --no-auto-translate
           test -f site/index.html
 
       - name: Publish to gh-pages
