@@ -5,7 +5,42 @@
   <link>https://flamingoandcactus.com/</link>
   <description>News, progress notes, and announcements from Flamingo &amp; Cactus.</description>
   <language>en</language>
-  <lastBuildDate>Tue, 08 Dec 2026 00:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+  <item>
+   <title>Make Flamingo &amp; Cactus an org on GitHub, Port MicroPython onto Lamoka1-DEV-Brain-R1 (Took a very…</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-16-ca9bf59c</guid>
+   <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+   <description>Make Flamingo &amp; Cactus an org on GitHub, Port MicroPython onto Lamoka1-DEV-Brain-R1 (Took a very long time to debug the button debouncing/general EM interference from poor routing decisions on v1.0),</description>
+  </item>
+  <item>
+   <title>Got CircuitPython running on the v1.0 dev brain (still needs to be tested)</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-15-31423940</guid>
+   <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+   <description>Got CircuitPython running on the v1.0 dev brain (still needs to be tested).</description>
+  </item>
+  <item>
+   <title>We managed to get a modified copy of PIE V1.8 running on the Hazard3 RISC-V cores of the…</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-13-3f87d563</guid>
+   <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+   <description>We managed to get a modified copy of PIE V1.8 running on the Hazard3 RISC-V cores of the Lamoka1-DEV-Brain-Rev1.0.</description>
+  </item>
+  <item>
+   <title>PCBWay expressed that they would allow us to transfer the outstanding financial sponsorship support…</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-11-52944886</guid>
+   <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
+   <description>PCBWay expressed that they would allow us to transfer the outstanding financial sponsorship support of the Lamoka1/2 to the U-till unit.</description>
+  </item>
+  <item>
+   <title>The Lamoka1-DEV-Brain-Rev1.0 was certified by OSHWA</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-11-0c07ae21</guid>
+   <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
+   <description>The Lamoka1-DEV-Brain-Rev1.0 was certified by OSHWA.</description>
+  </item>
   <item>
    <title>Major website interface improvement, making this thing look like a real deal</title>
    <link>https://flamingoandcactus.com/latest.html</link>
@@ -79,7 +114,7 @@
   <item>
    <title>We are currently working on fully cancelling component orders</title>
    <link>https://flamingoandcactus.com/latest.html</link>
-   <guid isPermaLink="false">latest-2026-10-28-1b227b87</guid>
+   <guid isPermaLink="false">latest-2026-10-28-d5622479</guid>
    <pubDate>Wed, 28 Oct 2026 00:00:00 GMT</pubDate>
    <description>We are currently working on fully cancelling component orders.</description>
   </item>

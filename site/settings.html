@@ -17,9 +17,9 @@
 <meta property="og:url" content="https://flamingoandcactus.com/settings.html">
 <meta property="og:image" content="https://flamingoandcactus.com/apple-touch-icon.png?v=9af2a01b7f">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/settings.html#webpage","url":"https://flamingoandcactus.com/settings.html","name":"Settings | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-14"}]}</script>
-<link rel="stylesheet" href="assets/site.css?v=9657bf341e">
-<script defer src="assets/site.js?v=9657bf341e"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://flamingoandcactus.com/#organization","name":"Flamingo & Cactus","alternateName":["Flamingo and Cactus","Flamingo & Cactus Group"],"url":"https://flamingoandcactus.com/","logo":"https://flamingoandcactus.com/apple-touch-icon.png","description":"The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.","email":"flamingoncactusgroup@gmail.com","telephone":"+1-607-205-6663","address":{"@type":"PostalAddress","addressLocality":"Owego","addressRegion":"NY","addressCountry":"US"},"knowsAbout":["open-source hardware","PCB design","electrical unit construction","inverters"],"member":{"@type":"Person","name":"Bear J. Hartjen","jobTitle":"Manager","url":"https://flamingoandcactus.com/people.html","sameAs":["https://github.com/bearjhartjen"]}},{"@type":"WebSite","@id":"https://flamingoandcactus.com/#website","url":"https://flamingoandcactus.com/","name":"Flamingo & Cactus","alternateName":"Flamingo and Cactus","publisher":{"@id":"https://flamingoandcactus.com/#organization"}},{"@type":"WebPage","@id":"https://flamingoandcactus.com/settings.html#webpage","url":"https://flamingoandcactus.com/settings.html","name":"Settings | Flamingo & Cactus","isPartOf":{"@id":"https://flamingoandcactus.com/#website"},"dateModified":"2026-12-17"}]}</script>
+<link rel="stylesheet" href="assets/site.css?v=6055af2bab">
+<script defer src="assets/site.js?v=6055af2bab"></script>
 </head>
 <body data-theme="classic" data-default-theme="classic" data-page="settings">
 <script>try{var t=localStorage.getItem('fc-theme');if(t==='terminal')t='cyber';if(t==='classic'||t==='ink'||t==='cyber'||t==='amber'||t==='hotdog')document.body.dataset.theme=t;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.body.dataset.theme='ink'}catch(_){}</script>
@@ -80,7 +80,16 @@
 </button>
   </div>
   <p class="setsaved" id="set-saved" role="status" hidden></p>
-</div>
+  <div class="setlangwrap">
+    <p class="setpanel-title">Language</p>
+    <p class="setpanel-sub">Choose a language for this device.</p>
+    <div class="setlang" role="group" aria-label="Language">
+      <button type="button" class="setlangbtn" data-lang-choice="en" lang="en" translate="no" aria-pressed="false">English</button>
+      <button type="button" class="setlangbtn" data-lang-choice="es" lang="es" translate="no" aria-pressed="false">Español</button>
+      <button type="button" class="setlangbtn" data-lang-choice="fr" lang="fr" translate="no" aria-pressed="false">Français</button>
+    </div>
+  </div>
+</div> <h2 class="sec"><u>Cookies</u></h2> <div class="card"> <h2>What this site keeps in your browser</h2> <p>Flamingo &amp; Cactus does not set its own cookies, run ads, or use analytics. A few features use your browser&#x27;s local storage so they keep working between visits:</p> <ul> <li><strong>fc-theme</strong> — the site appearance you choose in Settings.</li> <li><strong>fc-lang</strong> — the language you choose in Settings.</li> <li><strong>fc-gh:…</strong> — GitHub repository statistics, cached for 30 minutes so the public GitHub API is not called on every page view.</li> <li><strong>flamingo-cf-draft</strong> — your contact form draft, kept in this browser while you type and cleared after the note goes through.</li> <li><strong>flankAgSpot</strong> and <strong>flankAuSpot</strong> — the last silver and gold spot prices shown on The Flank.</li> <li><strong>flankKey</strong> — the key that unlocks private notes on The Flank. It is held in this tab&#x27;s session storage only, and clears when the tab closes.</li> <li><strong>fcWarp</strong> — a short-lived tab-session flag for the page transition effect.</li> </ul> <p>Giscus-ting loads GitHub Discussions from giscus.app only on that page. GitHub and giscus.app may set their own cookies there if you are signed in. The contact form sends through FormInit only when you press send.</p> </div>
 <script>
 (function(){
 var THEMES=["classic","ink","cyber","amber","hotdog"];
@@ -90,6 +99,8 @@ var body=document.body;
 var panel=document.querySelector(".setpanel");
 if(!panel)return;
 var cards=panel.querySelectorAll(".settheme");
+var langBtns=panel.querySelectorAll(".setlangbtn");
+var LANGS=["en","es","fr"];
 var note=document.getElementById("set-saved");
 function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}if(t==="terminal")t="cyber";return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
@@ -123,7 +134,26 @@ function pick(t){
 for(var i=0;i<cards.length;i++){(function(c){
   c.addEventListener("click",function(){pick(c.getAttribute("data-theme-choice")||"");});
 })(cards[i]);}
-mark();
+function savedLang(){var l=null;try{l=localStorage.getItem("fc-lang")}catch(_){}return LANGS.indexOf(l)>-1?l:"en";}
+function markLang(){
+  var cur=savedLang();
+  for(var j=0;j<langBtns.length;j++){
+    var b=langBtns[j], on=(b.getAttribute("data-lang-choice")||"en")===cur;
+    b.classList.toggle("set-cur",on);b.setAttribute("aria-pressed",on?"true":"false");
+  }
+}
+for(var j=0;j<langBtns.length;j++){(function(b){
+  b.addEventListener("click",function(){
+    var l=b.getAttribute("data-lang-choice")||"en";
+    if(l===savedLang())return;
+    try{
+      if(l==="en"){localStorage.removeItem("fc-lang");}
+      else{localStorage.setItem("fc-lang",l);}
+    }catch(_){}
+    location.reload();
+  });
+})(langBtns[j]);}
+mark();markLang();
 })();
 </script>
 
@@ -138,7 +168,7 @@ mark();
       <a class="footrow" href="settings.html"><span>Settings</span><span class="fr-ico" aria-hidden="true">&rarr;</span></a><a class="footrow" href="https://github.com/bearjhartjen/Flamingoncactuslogo" target="_blank" rel="noopener"><span>Logo</span><span class="fr-ico" aria-hidden="true">&#8599;</span></a>
       <button type="button" class="footrow themetoggle" id="theme-toggle"><span class="tlabel">Dark mode</span><span class="fr-ico" aria-hidden="true">&#9680;</span></button>
     </div>
-    <div class="footbottom"><span>Flamingo &amp; Cactus Group <span class="footsmile" aria-hidden="true">:)</span></span><span class="footutils"><a class="footrss" href="/feed.xml" aria-label="RSS feed">RSS</a><a href="#top" aria-label="Back to top">&uarr;</a></span></div>
+    <div class="footbottom"><span>Flamingo &amp; Cactus Group <span class="footsmile" aria-hidden="true">:)</span></span><span class="footutils"><a class="footllms" href="/llms.txt">LLMs.txt</a><a class="footrss" href="/feed.xml" aria-label="RSS feed">RSS</a><a href="#top" aria-label="Back to top">&uarr;</a></span></div>
   </div>
 </footer>
 </body>

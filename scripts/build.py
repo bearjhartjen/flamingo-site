@@ -33,6 +33,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
@@ -62,9 +65,11 @@ CUSTOM_DOMAIN = "flamingoandcactus.com"
 
 # RSS feed built from the dated Latest entries (see render_feed).
 FEED_PATH = "feed.xml"
+LLMS_PATH = "llms.txt"
 LATEST_ENTRY_RE = re.compile(r"^-\s+(\d{1,2})-(\d{1,2})-(\d{4}),\s*(.+)$")
 
 THEMES = ("classic", "ink", "cyber", "amber", "hotdog")
+I18N_LANGS = ("es", "fr")
 SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 # What may be copied from assets/uploads/ to the live site. Pictures, PDFs
 # and the Flank's encrypted receipt blobs (.fcenc, ciphertext only): anything
@@ -1419,6 +1424,11 @@ CSS = r'''  :root{
   .setdesc{font-size:10px;line-height:1.4;color:var(--muted);text-align:center}
   .setsaved{margin:12px 0 0;font:11.5px var(--mono);color:var(--ink2)}
   .setsaved[hidden]{display:none}
+  .setlangwrap{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule)}
+  .setlang{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .setlangbtn{padding:5px 10px;border:1px solid var(--rule);border-radius:0;background:var(--paper);color:var(--ink2);font:11px var(--mono);cursor:pointer}
+  .setlangbtn:hover{border-color:var(--ink);color:var(--ink)}
+  .setlangbtn.set-cur{outline:2px solid var(--ink);outline-offset:2px;color:var(--ink)}
 
   /* ---------- closing plate: the inverse of the page ---------- */
   .sitefoot{
@@ -1460,7 +1470,7 @@ CSS = r'''  :root{
   .sitefoot .footbottom a{color:inherit;text-decoration:none;font-size:15px;line-height:1;padding:2px 6px}
   .sitefoot .footbottom a:hover{text-decoration:underline}
   .sitefoot .footutils{display:flex;align-items:center;gap:clamp(6px,2vw,16px)}
-  .sitefoot .footutils .footrss{font-size:9.5px;letter-spacing:.12em;padding:2px 0}
+  .sitefoot .footutils .footrss,.sitefoot .footutils .footllms{font-size:9.5px;letter-spacing:.12em;padding:2px 0}
 
   /* Cyber and Amber: flat paper, no dotted grain. */
   body[data-theme="cyber"],body[data-theme="amber"]{background-image:none}
@@ -2585,19 +2595,21 @@ var EV=__EVENTS__,cal=document.getElementById("evcal");if(!cal)return;
 var MARK=__MARK__,MARKCOLOR=__COLOR__,MARKSIZE=__SIZE__;
 cal.style.display="block";document.body.classList.add("ev-ready");cal.style.setProperty("--ev-mark",MARKCOLOR);cal.style.setProperty("--ev-mark-size",MARKSIZE+"px");
 var cards=document.getElementById("ev-cards"),grid=document.getElementById("ev-grid"),monthSel=document.getElementById("ev-month"),yearSel=document.getElementById("ev-year"),empty=document.getElementById("ev-empty"),detail=document.getElementById("ev-detail"),search=document.getElementById("ev-search"),reset=document.getElementById("ev-reset"),calWrap=document.getElementById("ev-cal-wrap");
-var months=["January","February","March","April","May","June","July","August","September","October","November","December"],today=new Date(),ty=today.getFullYear(),cm=today.getMonth()+1,cy=ty;
+var savedLang="en";try{savedLang=localStorage.getItem("fc-lang")||"en";}catch(_){}
+var LOC=(savedLang==="es")?"es-ES":(savedLang==="fr")?"fr-FR":"en-US",today=new Date(),ty=today.getFullYear(),cm=today.getMonth()+1,cy=ty,months=[];for(var mi=0;mi<12;mi++){months.push(new Date(2000,mi,1).toLocaleDateString(LOC,{month:"long"}));}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function dateKey(e){return e.y*10000+e.m*100+e.d;}
 function renderCards(){var now=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate(),up=[],past=[];EV.forEach(function(e){(dateKey(e)>=now?up:past).push(e);});up.sort(function(a,b){return dateKey(a)-dateKey(b);});past.sort(function(a,b){return dateKey(b)-dateKey(a);});
-function card(e,isPast){var title=esc(e.title||e.label||"Event"),tags="";if(e.times)tags+='<span class="ev-card-tag">Time: '+esc(e.times)+'</span>';if(e.venue)tags+='<span class="ev-card-tag">Venue: '+esc(e.venue)+'</span>';var desc=e.details?'<p class="ev-card-desc">'+esc(e.details)+'</p>':'';var action="";if(e.link&&e.link.url){var txt=e.link.text||"Event details";if(/^(here|link)$/i.test(txt))txt="Event details";action='<div class="ev-card-actions"><a class="ev-card-btn" href="'+esc(e.link.url)+'" target="_blank" rel="noopener">'+esc(txt)+' &rarr;</a></div>';}
-return '<article class="ev-card'+(isPast?' past-card':'')+'"><div class="ev-date-badge"><span class="ev-badge-month">'+esc(e.ms)+'</span><span class="ev-badge-day">'+esc(e.d)+'</span><span class="ev-badge-wd">'+esc(e.wd)+'</span></div><div class="ev-card-content"><h2 class="ev-card-title">'+title+'</h2>'+(tags?'<div class="ev-card-tags">'+tags+'</div>':'')+desc+action+'</div></article>';}
+function card(e,isPast){var title=esc(e.title||e.label||"Event"),tags="";if(e.times)tags+='<span class="ev-card-tag"><span>Time:</span> '+esc(e.times)+'</span>';if(e.venue)tags+='<span class="ev-card-tag"><span>Venue:</span> '+esc(e.venue)+'</span>';var desc=e.details?'<p class="ev-card-desc">'+esc(e.details)+'</p>':'';var action="";if(e.link&&e.link.url){var txt=e.link.text||"Event details";if(/^(here|link)$/i.test(txt))txt="Event details";action='<div class="ev-card-actions"><a class="ev-card-btn" href="'+esc(e.link.url)+'" target="_blank" rel="noopener"><span>'+esc(txt)+'</span> <span aria-hidden="true">&rarr;</span></a></div>';}
+var edt=new Date(e.y,e.m-1,e.d);
+return '<article class="ev-card'+(isPast?' past-card':'')+'"><div class="ev-date-badge"><span class="ev-badge-month">'+esc(edt.toLocaleDateString(LOC,{month:"short"}))+'</span><span class="ev-badge-day">'+esc(e.d)+'</span><span class="ev-badge-wd">'+esc(edt.toLocaleDateString(LOC,{weekday:"short"}))+'</span></div><div class="ev-card-content"><h2 class="ev-card-title">'+title+'</h2>'+(tags?'<div class="ev-card-tags">'+tags+'</div>':'')+desc+action+'</div></article>';}
 var output=up.length?'<div class="ev-cards-list">'+up.map(function(e){return card(e,false);}).join("")+'</div>':'<div class="ev-empty-card"><h2>No upcoming events scheduled right now</h2><p>Check back soon for new craft fairs and pop-ups.</p></div>';
-if(past.length)output+='<details class="ev-past-drawer"><summary>Past Events ('+past.length+')</summary><div class="ev-cards-list">'+past.map(function(e){return card(e,true);}).join("")+'</div></details>';cards.innerHTML=output;}
+if(past.length)output+='<details class="ev-past-drawer"><summary><span>Past Events</span> ('+past.length+')</summary><div class="ev-cards-list">'+past.map(function(e){return card(e,true);}).join("")+'</div></details>';cards.innerHTML=output;}
 var ys={};var ymin=ty-1,ymax=ty+5;EV.forEach(function(e){if(e.y<ymin)ymin=e.y;if(e.y>ymax)ymax=e.y;});for(var y=ymin;y<=ymax;y++)ys[y]=1;Object.keys(ys).map(Number).sort(function(a,b){return a-b;}).forEach(function(y){var o=document.createElement("option");o.value=y;o.textContent=y;yearSel.appendChild(o);});months.forEach(function(m,i){var o=document.createElement("option");o.value=i+1;o.textContent=m;monthSel.appendChild(o);});
 var near=null,tk=ty*10000+(today.getMonth()+1)*100+today.getDate();EV.forEach(function(e){if(dateKey(e)>=tk&&(!near||dateKey(e)<dateKey(near)))near=e;});if(near){cm=near.m;cy=near.y;}monthSel.value=cm;yearSel.value=cy;
 function q(){return(search.value||"").trim().toLowerCase();}function evOn(e){return !q()||String(e.match||e.label||"").toLowerCase().indexOf(q())>=0;}
 function closeDay(){detail.hidden=true;detail.innerHTML="";grid.querySelectorAll(".ev-open").forEach(function(n){n.classList.remove("ev-open");n.setAttribute("aria-expanded","false");});}
-function openDay(d){var mine=EV.filter(function(e){return e.y===cy&&e.m===cm&&e.d===d;});if(!mine.length)return;detail.innerHTML="";var head=document.createElement("p");head.className="ev-detail-head";head.textContent=new Date(cy,cm-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});detail.appendChild(head);mine.forEach(function(e){var item=document.createElement("p");item.className="ev-detail-item";if(e.times){var t=document.createElement("span");t.className="ev-detail-time";t.textContent=e.times;item.appendChild(t);}item.appendChild(document.createTextNode(e.full||e.label||""));detail.appendChild(item);});detail.hidden=false;grid.querySelectorAll(".ev-day").forEach(function(n){if(n.getAttribute("data-d")==String(d)){n.classList.add("ev-open");n.setAttribute("aria-expanded","true");}});}
+function openDay(d){var mine=EV.filter(function(e){return e.y===cy&&e.m===cm&&e.d===d;});if(!mine.length)return;detail.innerHTML="";var head=document.createElement("p");head.className="ev-detail-head";head.textContent=new Date(cy,cm-1,d).toLocaleDateString(LOC,{weekday:"long",month:"long",day:"numeric",year:"numeric"});detail.appendChild(head);mine.forEach(function(e){var item=document.createElement("p");item.className="ev-detail-item";if(e.times){var t=document.createElement("span");t.className="ev-detail-time";t.textContent=e.times;item.appendChild(t);}item.appendChild(document.createTextNode(e.full||e.label||""));detail.appendChild(item);});detail.hidden=false;grid.querySelectorAll(".ev-day").forEach(function(n){if(n.getAttribute("data-d")==String(d)){n.classList.add("ev-open");n.setAttribute("aria-expanded","true");}});}
 function renderGrid(){var y=cy,mo=cm,first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),dow=first.getDay();grid.innerHTML="";for(var i=0;i<dow;i++){var blank=document.createElement("span");blank.className="ev-day empty";grid.appendChild(blank);}var count=0;for(var d=1;d<=days;d++){var mine=EV.filter(function(e){return e.y===y&&e.m===mo&&e.d===d&&evOn(e);}),cell=document.createElement(mine.length?"button":"span");if(mine.length)cell.type="button";cell.className="ev-day";cell.textContent=d;cell.setAttribute("data-d",d);if(d===today.getDate()&&y===ty&&mo===today.getMonth()+1)cell.classList.add("today");if(mine.length){count++;cell.classList.add("ev-set");var dot=document.createElement("span");dot.className="ev-dot";dot.textContent=MARK;cell.appendChild(dot);cell.setAttribute("aria-label",mine.map(function(e){return e.day+" — "+e.label;}).join(" | "));cell.setAttribute("aria-expanded","false");}else if(q()){cell.hidden=true;}grid.appendChild(cell);}empty.hidden=!!count;empty.textContent=q()?"No events match your search.":"No events found for this month.";closeDay();}
 renderCards();renderGrid();
 cal.addEventListener("click",function(e){var tab=e.target.closest("[data-cal-tab]");if(tab){cal.querySelectorAll("[data-cal-tab]").forEach(function(b){b.classList.toggle("active",b===tab);b.setAttribute("aria-selected",b===tab?"true":"false");});var gridMode=tab.getAttribute("data-cal-tab")==="grid";calWrap.hidden=!gridMode;cards.hidden=gridMode;return;}var day=e.target.closest("[data-d]");if(day){var d=+day.getAttribute("data-d");if(day.classList.contains("ev-open"))closeDay();else{closeDay();openDay(d);}}});
@@ -2976,7 +2988,8 @@ def nav_html(pages, current: str, root: str = "") -> str:
 # ---------------------------------------------------------------------------
 import hashlib as _fc_hashlib
 
-SITE_JS = r'''(function () {
+SITE_JS = r'''var I18N_VERSION = "__I18N_VERSION__";
+(function () {
   "use strict";
 
   // ---- Theme ---------------------------------------------------------------
@@ -3170,6 +3183,37 @@ SITE_JS = r'''(function () {
     function safeGithub(url) {
       return /^https:\/\/github\.com\//.test(String(url || "")) ? url : "";
     }
+    // Repository metadata is also what ranks the products page. The strip
+    // cache already holds it when a strip has loaded; otherwise remember the
+    // pushed_at answer under its own key so ranking never writes a partial
+    // strip cache the stats code would mistake for a complete one.
+    var PUSH_KEY = "fc-gh-push:";
+    var pushPromises = {};
+    function pushInfo(repo) {
+      if (pushPromises[repo]) { return pushPromises[repo]; }
+      var cached = readCache(repo);
+      if (cached && cached.data && cached.data.repo && Date.now() - cached.t < TTL) {
+        return Promise.resolve(cached.data.repo);
+      }
+      try {
+        var raw = localStorage.getItem(PUSH_KEY + repo);
+        if (raw) {
+          var doc = JSON.parse(raw);
+          if (doc && typeof doc.t === "number" && doc.data && Date.now() - doc.t < TTL) {
+            return Promise.resolve(doc.data);
+          }
+        }
+      } catch (err) { /* cache unavailable: ask GitHub */ }
+      pushPromises[repo] = getJSON(API + "/repos/" + repo).then(function (data) {
+        if (data) {
+          try {
+            localStorage.setItem(PUSH_KEY + repo, JSON.stringify({ t: Date.now(), data: data }));
+          } catch (err) { /* private mode: rank this visit only */ }
+        }
+        return data;
+      }).catch(function () { return null; });
+      return pushPromises[repo];
+    }
     function paint(root, doc) {
       var data = doc.data || {};
       var repoData = data.repo || {};
@@ -3234,7 +3278,7 @@ SITE_JS = r'''(function () {
 
       var base = API + "/repos/" + repo;
       Promise.all([
-        getJSON(base),
+        pushInfo(repo),
         getJSON(base + "/commits?per_page=1"),
         getJSON(base + "/releases?per_page=1")
       ]).then(function (parts) {
@@ -3250,6 +3294,60 @@ SITE_JS = r'''(function () {
         if (!cached) { fallback(root); }
       });
     }
+    // ---- Products ranked by latest GitHub push -----------------------------
+    // Every product section on the products page opens with an h2.display
+    // and carries its own repository strip. Once each repository's pushed_at
+    // is known the whole sections are re-ordered newest push first, so the
+    // product worked on last on GitHub always leads the page. The closing
+    // rule and note after the last section stay at the bottom.
+    function rankProducts() {
+      if (document.body.getAttribute("data-page") !== "products") { return; }
+      var main = document.querySelector("main.canvas");
+      if (!main) { return; }
+      var kids = Array.prototype.slice.call(main.children);
+      var groups = [];
+      var group = null;
+      for (var i = 0; i < kids.length; i++) {
+        var node = kids[i];
+        if (node.tagName === "H2" && node.classList.contains("display")) {
+          group = { nodes: [], repo: "", pushed: 0 };
+          groups.push(group);
+        } else if (node.tagName === "HR") {
+          group = null;
+          continue;
+        } else if (!group) {
+          continue;
+        }
+        group.nodes.push(node);
+        var strip = node.hasAttribute("data-gh-repo") ? node : node.querySelector("[data-gh-repo]");
+        if (strip && !group.repo) { group.repo = strip.getAttribute("data-gh-repo") || ""; }
+      }
+      var ranked = groups.filter(function (g) { return !!g.repo; });
+      if (ranked.length < 2) { return; }
+      Promise.all(ranked.map(function (g) {
+        return pushInfo(g.repo).then(function (data) {
+          g.pushed = data && data.pushed_at ? (Date.parse(data.pushed_at) || 0) : 0;
+          g.nodes[0].setAttribute("data-gh-pushed", data && data.pushed_at ? data.pushed_at : "");
+        });
+      })).then(function () {
+        var parent = groups[0].nodes[0].parentNode;
+        var marker = document.createComment("product-ranking");
+        parent.insertBefore(marker, groups[0].nodes[0]);
+        var sorted = groups.slice().sort(function (a, b) {
+          return (b.pushed - a.pushed) || (groups.indexOf(a) - groups.indexOf(b));
+        });
+        groups.forEach(function (g) {
+          g.nodes.forEach(function (n) { if (n.parentNode === parent) { parent.removeChild(n); } });
+        });
+        sorted.forEach(function (g) {
+          g.nodes.forEach(function (n) { parent.insertBefore(n, marker); });
+        });
+        parent.removeChild(marker);
+        main.setAttribute("data-ranked", "github");
+        if (location.hash) { window.dispatchEvent(new Event("hashchange")); }
+      });
+    }
+    rankProducts();
     if (!("IntersectionObserver" in window)) {
       for (var i = 0; i < strips.length; i++) { load(strips[i]); }
       return;
@@ -3434,6 +3532,131 @@ SITE_JS = r'''(function () {
       }
     }
   }
+
+})();
+
+// ---- Language ------------------------------------------------------------
+(function () {
+  // Visitors pick a language in Settings; the choice lives in localStorage
+  // under fc-lang. English is the built-in copy. Other languages load a
+  // small dictionary and translate text nodes in place, including strings
+  // that scripts add later (the observer picks those up too).
+  var LANGS = ["en", "es", "fr"];
+  var lang = "en";
+  try { lang = localStorage.getItem("fc-lang") || "en"; } catch (err) {}
+  if (LANGS.indexOf(lang) === -1) { lang = "en"; }
+  if (lang !== "en") {
+    document.documentElement.lang = lang;
+    (function () {
+      var dict = null;
+      var skipTags = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+      function norm(value) { return String(value || "").replace(/\s+/g, " ").trim(); }
+      function lookup(value) {
+        if (!dict || !value) { return null; }
+        var key = norm(value);
+        return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
+      }
+      function isSkipped(node, allowTextareaAttrs) {
+        var el = node && (node.nodeType === 1 ? node : node.parentNode);
+        while (el && el.nodeType === 1) {
+          var tagName = el.nodeName.toUpperCase();
+          if (skipTags[tagName] && !(allowTextareaAttrs && tagName === "TEXTAREA")) { return true; }
+          if (el.getAttribute && el.getAttribute("translate") === "no") { return true; }
+          if (el.classList && el.classList.contains("setlangbtn")) { return true; }
+          el = el.parentNode;
+        }
+        return false;
+      }
+      function translateAttributes(el) {
+        if (!el || el.nodeType !== 1 || isSkipped(el, true)) { return; }
+        var attrs = ["placeholder", "aria-label", "title", "alt"];
+        for (var a = 0; a < attrs.length; a++) {
+          var name = attrs[a], val = el.getAttribute(name);
+          if (val) { var tr = lookup(val); if (tr && tr !== val) { el.setAttribute(name, tr); } }
+        }
+        if (el.nodeName === "META" && (el.getAttribute("name") === "description" ||
+            el.getAttribute("property") === "og:title" || el.getAttribute("property") === "og:description")) {
+          var cv = el.getAttribute("content"), ctr = lookup(cv);
+          if (ctr && ctr !== cv) { el.setAttribute("content", ctr); }
+        }
+      }
+      function translateText(node) {
+        if (!dict || isSkipped(node)) { return; }
+        var raw = node.nodeValue || "";
+        var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
+        if (!m) { return; }
+        var tr = lookup(m[2]);
+        if (tr != null && tr !== m[2]) { node.nodeValue = m[1] + tr + m[3]; }
+      }
+      function walkText(root) {
+        if (!root) { return; }
+        if (root.nodeType === 3) { translateText(root); return; }
+        if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) { return; }
+        if (root.nodeType === 1) {
+          translateAttributes(root);
+          if (isSkipped(root)) { return; }
+        }
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode: function (node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) { return NodeFilter.FILTER_SKIP; }
+            if (isSkipped(node)) { return NodeFilter.FILTER_SKIP; }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        var nodes = [], n;
+        while ((n = walker.nextNode())) { nodes.push(n); }
+        for (var i = 0; i < nodes.length; i++) { translateText(nodes[i]); }
+        if (root.querySelectorAll) {
+          var els = root.querySelectorAll("[placeholder],[aria-label],[title],[alt],meta[name='description'],meta[property='og:title'],meta[property='og:description']");
+          for (var j = 0; j < els.length; j++) { translateAttributes(els[j]); }
+        }
+      }
+      function apply(data) {
+        var strings = (data && data.strings) || data;
+        if (!strings || typeof strings !== "object") {
+          document.documentElement.lang = "en";
+          return;
+        }
+        dict = strings;
+        document.documentElement.lang = lang;
+        walkText(document.documentElement);
+        if (typeof MutationObserver !== "undefined") {
+          var observer = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+              var added = mutations[i].addedNodes;
+              for (var j = 0; j < added.length; j++) { walkText(added[j]); }
+            }
+          });
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+      }
+      function failLanguage() { document.documentElement.lang = "en"; }
+      function load() {
+        var url = "/assets/i18n/" + lang + ".json?v=" + I18N_VERSION;
+        if (window.fetch) {
+          fetch(url, { cache: "no-store" }).then(function (res) {
+            if (!res.ok) { throw new Error("dictionary unavailable"); }
+            return res.json();
+          }).then(function (data) {
+            if (data) { apply(data); } else { failLanguage(); }
+          }).catch(failLanguage);
+        } else {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", url, true);
+          xhr.onload = function () {
+            if (xhr.status === 200) {
+              try { apply(JSON.parse(xhr.responseText)); } catch (err) { failLanguage(); }
+            } else { failLanguage(); }
+          };
+          xhr.onerror = failLanguage;
+          xhr.send();
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", load);
+      } else { load(); }
+    })();
+  }
 })();
 '''
 
@@ -3456,8 +3679,20 @@ def minify_css(css: str) -> str:
 
 
 SITE_CSS_MIN = minify_css(CSS)
+
+
+def _i18n_blob() -> bytes:
+    blob = b""
+    for _lang in I18N_LANGS:
+        _p = ROOT / "data" / "i18n" / f"{_lang}.json"
+        if _p.is_file():
+            blob += _p.name.encode("utf-8") + b"\0" + _p.read_bytes() + b"\0"
+    return blob
+
+
+I18N_VERSION = _fc_hashlib.sha256(_i18n_blob()).hexdigest()[:10]
 ASSET_VERSION = _fc_hashlib.sha256(
-    (SITE_CSS_MIN + "\0" + SITE_JS).encode("utf-8")).hexdigest()[:10]
+    (SITE_CSS_MIN + "\0" + SITE_JS + I18N_VERSION).encode("utf-8")).hexdigest()[:10]
 FINANCE_VERSION = _fc_hashlib.sha256(
     page_extras.FINANCE_JS.encode("utf-8")).hexdigest()[:10]
 SITE_JS_TAG = f'<script defer src="assets/site.js?v={ASSET_VERSION}"></script>'
@@ -3634,7 +3869,7 @@ def write_assets(out_dir: Path, logo_path: Path) -> tuple:
     second src is empty and the masthead keeps a single image."""
     (out_dir / "assets").mkdir(parents=True, exist_ok=True)
     write_text_atomic(out_dir / "assets" / "site.css", SITE_CSS_MIN)
-    write_text_atomic(out_dir / "assets" / "site.js", SITE_JS)
+    write_text_atomic(out_dir / "assets" / "site.js", SITE_JS.replace("__I18N_VERSION__", I18N_VERSION))
     write_text_atomic(out_dir / "assets" / "finance.js", page_extras.FINANCE_JS)
     chart_src = ROOT / "assets" / "chart.umd.min.js"
     if chart_src.is_file():
@@ -3667,6 +3902,322 @@ def write_assets(out_dir: Path, logo_path: Path) -> tuple:
     if amber_src.is_file():
         shutil.copyfile(amber_src, out_dir / "assets" / "amber-flames.png")
     return logo_uri, cyber_uri
+
+
+# ---------------------------------------------------------------------------
+# Translation dictionaries (data/i18n/<lang>.json)
+# ---------------------------------------------------------------------------
+# English is the source copy. A dictionary maps normalized English text nodes
+# and attribute values to translations. New text written into data/pages/ is
+# picked up from the built HTML: any key missing from a dictionary is sent to
+# a free public translation endpoint once, then cached. A normal build writes
+# the new entries back to data/i18n/; a --no-write-back build (CI) keeps them
+# in the generated assets for that publish. If the endpoint is unreachable
+# the build still succeeds and the missing string stays in English.
+I18N_EXTRA_KEYS = (
+    "Light mode", "Dark mode", "Site default",
+    "Saved — following your device theme on this device.",
+    "It went through.", "Send another note", "It did not go through.",
+    "You can email us directly instead: ",
+    "Your note is in our inbox. We read everything — thank you!",
+    "The note did not send.", " Press Send again to retry.", "Sending…",
+    "No files yet.", "Remove", "Drop files here or click to browse.",
+    "Tap to browse and attach files.",
+    "This browser can send one file per message. Update it to enable multi-file upload.",
+    "This browser could not safely combine files. Use the file picker and send one file per message.",
+    "That is more than 20 files — remove some and try again.",
+    "No events match your search.", "No events found for this month.",
+    "Loading the forum…", "The forum could not load here.", "Open Giscus-ting on GitHub",
+    "Latest commit", "Latest release", "Loading…", "View repo", "Discuss", "stars", "open issues",
+    "Counts could not load. Open the form or sheet directly to see them.",
+    "Previous month", "Next month", "Today", "Search events…", "Clear search",
+    "Upcoming Events", "Past Events",
+    "No upcoming events scheduled right now",
+    "Check back soon for new craft fairs and pop-ups.",
+    "Event", "Event details", "Time:", "Venue:",
+)
+I18N_SKIP_TAGS = {"script", "style", "code", "pre", "textarea", "noscript"}
+I18N_URL_RE = re.compile(r"^(https?://|mailto:|tel:|\S+@\S+\.\S+/?$)")
+MYMEMORY_URL = "https://api.mymemory.translated.net/get"
+I18N_BATCH_BYTES = 450
+I18N_PAGE_FILES = ("404.html", "contact-ack.html")
+
+
+def i18n_norm(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+class _I18nKeyParser(HTMLParser):
+    """Collect visible text and translatable attributes from built HTML."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.keys = []
+
+    def _skipping(self) -> bool:
+        return any(flag for _tag, flag in self.stack)
+
+    @staticmethod
+    def _is_skipped_element(tag, attrs, for_attrs: bool = False) -> bool:
+        d = dict(attrs)
+        classes = str(d.get("class") or "").split()
+        if d.get("translate") == "no" or "setlangbtn" in classes:
+            return True
+        if tag in I18N_SKIP_TAGS and not (for_attrs and tag == "textarea"):
+            return True
+        return False
+
+    def _attrs(self, tag, attrs):
+        if self._skipping() or self._is_skipped_element(tag, attrs, for_attrs=True):
+            return
+        d = dict(attrs)
+        if tag == "meta" and d.get("name") == "description" or (
+                tag == "meta" and d.get("property") in ("og:title", "og:description")):
+            if d.get("content"):
+                self.keys.append(d["content"])
+        for name, value in attrs:
+            if name in ("placeholder", "aria-label", "title", "alt") and value:
+                self.keys.append(value)
+
+    def handle_starttag(self, tag, attrs):
+        self._attrs(tag, attrs)
+        if tag not in ("br", "hr", "img", "meta", "link", "input", "source"):
+            self.stack.append((tag, self._is_skipped_element(tag, attrs)))
+
+    def handle_startendtag(self, tag, attrs):
+        self._attrs(tag, attrs)
+
+    def handle_endtag(self, tag):
+        for idx in range(len(self.stack) - 1, -1, -1):
+            if self.stack[idx][0] == tag:
+                del self.stack[idx:]
+                break
+
+    def handle_data(self, data):
+        if self._skipping():
+            return
+        self.keys.append(data)
+
+
+def extract_i18n_keys(files) -> list[str]:
+    """Sorted unique English strings a visitor can see on the built pages."""
+    found = set()
+
+    def add(raw):
+        key = i18n_norm(raw)
+        if not key or not re.search(r"[A-Za-z]", key):
+            return
+        if I18N_URL_RE.match(key):
+            return
+        found.add(key)
+
+    for extra in I18N_EXTRA_KEYS:
+        add(extra)
+    for path in files:
+        path = Path(path)
+        if not path.is_file():
+            continue
+        parser = _I18nKeyParser()
+        parser.feed(path.read_text(encoding="utf-8"))
+        for raw in parser.keys:
+            add(raw)
+    return sorted(found)
+
+
+def calendar_event_i18n_keys(body_html: str) -> list[str]:
+    """Dynamic calendar card/detail strings derived from a page's events."""
+    if "[event calendar]" not in body_html:
+        return []
+    keys = set()
+    for event in _parse_list_events(body_html):
+        for field in ("title", "venue", "times", "details", "label", "full"):
+            value = event.get(field)
+            if isinstance(value, str) and value.strip():
+                keys.add(i18n_norm(value))
+        link = event.get("link")
+        if isinstance(link, dict):
+            text = str(link.get("text") or "").strip()
+            if text and text.lower() not in ("here", "link"):
+                keys.add(i18n_norm(text))
+    return sorted(k for k in keys if k and re.search(r"[A-Za-z]", k) and not I18N_URL_RE.match(k))
+
+
+def load_i18n_dicts(i18n_dir: Path) -> dict:
+    """Read data/i18n/<lang>.json into {lang: {english: translation}}."""
+    out = {}
+    for lang in I18N_LANGS:
+        strings = {}
+        path = i18n_dir / f"{lang}.json"
+        if path.is_file():
+            try:
+                doc = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError as exc:
+                print(f"warning: skipping invalid translation file {path.name}: {exc}",
+                      file=sys.stderr)
+                doc = {}
+            if isinstance(doc, dict) and isinstance(doc.get("strings"), dict):
+                doc = doc["strings"]
+            if isinstance(doc, dict):
+                strings = {str(k): str(v) for k, v in doc.items()
+                           if isinstance(k, str) and isinstance(v, str)
+                           and k.strip() and v.strip()}
+        out[lang] = strings
+    return out
+
+
+def write_i18n_source(path: Path, lang: str, strings: dict) -> None:
+    doc = {"lang": lang, "strings": dict(sorted(strings.items()))}
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
+
+
+def write_i18n_assets(out_dir: Path, dicts: dict) -> None:
+    """Write the effective dictionaries to assets/i18n/<lang>.json."""
+    target = out_dir / "assets" / "i18n"
+    if target.exists():
+        shutil.rmtree(target)
+    if not dicts:
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    for lang in I18N_LANGS:
+        clean = {str(k): str(v) for k, v in (dicts.get(lang) or {}).items()
+                 if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()}
+        if not clean:
+            continue
+        write_text_atomic(target / f"{lang}.json",
+                          json.dumps({"lang": lang, "strings": clean},
+                                     ensure_ascii=False, separators=(",", ":")))
+
+
+def _mymemory_request(text: str, lang: str) -> str:
+    """One request to MyMemory's free translation endpoint (no API key)."""
+    params = urllib.parse.urlencode({"q": text, "langpair": f"en|{lang}"})
+    req = urllib.request.Request(
+        MYMEMORY_URL + "?" + params,
+        headers={"User-Agent": "FlamingoCactusSiteBuilder/1.0 (+https://flamingoandcactus.com)"})
+    with urllib.request.urlopen(req, timeout=15) as response:
+        doc = json.loads(response.read().decode("utf-8"))
+    try:
+        status = int(doc.get("responseStatus", 0))
+    except (TypeError, ValueError):
+        status = 0
+    if status != 200:
+        raise RuntimeError(f"translation service returned {status}")
+    raw = str((doc.get("responseData") or {}).get("translatedText") or "")
+    raw = html.unescape(raw).strip()
+    if not raw or raw.upper().startswith("MYMEMORY WARNING"):
+        raise RuntimeError("translation quota unavailable")
+    return raw
+
+
+def _split_i18n_chunk(text: str, limit: int = I18N_BATCH_BYTES) -> list[str]:
+    """Split a long string into <=limit-byte pieces at sentence/word breaks."""
+    parts = []
+    rest = text.strip()
+    while len(rest.encode("utf-8")) > limit:
+        used = 0
+        cut = 0
+        for idx, ch in enumerate(rest):
+            size = len(ch.encode("utf-8"))
+            if used + size > limit:
+                break
+            used += size
+            cut = idx + 1
+        if cut <= 0:
+            cut = 1
+        chunk = rest[:cut]
+        best = -1
+        for match in re.finditer(r"[.!?;:]\s+", chunk):
+            if match.end() >= len(chunk) * 0.4:
+                best = match.end()
+        if best == -1:
+            for match in re.finditer(r"\s+", chunk):
+                if match.end() >= len(chunk) * 0.4:
+                    best = match.end()
+        if best == -1:
+            best = cut
+        parts.append(rest[:best].strip())
+        rest = rest[best:].lstrip()
+    if rest:
+        parts.append(rest)
+    return [p for p in parts if p]
+
+
+def _i18n_batches(keys: list[str], limit: int = I18N_BATCH_BYTES) -> list[list[str]]:
+    """Greedily group short keys into newline-separated <=limit-byte batches."""
+    batches, current, size = [], [], 0
+    for key in keys:
+        key_bytes = len(key.encode("utf-8"))
+        if current and size + 1 + key_bytes > limit:
+            batches.append(current)
+            current, size = [], 0
+        current.append(key)
+        size += (1 if len(current) > 1 else 0) + key_bytes
+    if current:
+        batches.append(current)
+    return batches
+
+
+def _request_translation(request, text: str, lang: str) -> str:
+    raw = request(text, lang)
+    if not isinstance(raw, str) or not raw.strip():
+        raise RuntimeError("translation service returned no text")
+    return raw.strip()
+
+
+def translate_missing(missing: list[str], lang: str, request_fn=None,
+                      warn=None) -> dict:
+    """Translate keys not yet in the cache. Returns {english: translation}."""
+    request = request_fn or _mymemory_request
+    out = {}
+    short = [k for k in missing if len(k.encode("utf-8")) <= I18N_BATCH_BYTES]
+    long_keys = [k for k in missing if len(k.encode("utf-8")) > I18N_BATCH_BYTES]
+    for batch in _i18n_batches(short):
+        try:
+            raw = _request_translation(request, "\n".join(batch), lang)
+            lines = [line.strip() for line in raw.split("\n")]
+            if len(lines) == len(batch) and all(lines):
+                for src, dst in zip(batch, lines):
+                    out[src] = dst
+                continue
+            # Line structure was lost: translate each string on its own.
+            for src in batch:
+                dst = _request_translation(request, src, lang)
+                if dst:
+                    out[src] = dst
+        except Exception as exc:
+            if warn:
+                warn(len(missing) - len(out), exc)
+            return out
+    for src in long_keys:
+        try:
+            chunks = _split_i18n_chunk(src)
+            pieces = [_request_translation(request, chunk, lang) for chunk in chunks]
+            if all(pieces):
+                out[src] = " ".join(pieces)
+        except Exception as exc:
+            if warn:
+                warn(len(missing) - len(out), exc)
+            return out
+    return out
+
+
+def ensure_i18n_translations(dicts: dict, keys: list[str], request_fn=None,
+                             warn=None) -> int:
+    """Fill missing dictionary entries for every language; returns count added."""
+    added = 0
+    for lang in I18N_LANGS:
+        strings = dicts.setdefault(lang, {})
+        missing = [k for k in keys if not str(strings.get(k, "")).strip()]
+        if not missing:
+            continue
+        lang_warn = (lambda count, exc, _lang=lang: warn(_lang, count, exc)) if warn else None
+        got = translate_missing(missing, lang, request_fn=request_fn, warn=lang_warn)
+        for key, value in got.items():
+            if value and not str(strings.get(key, "")).strip():
+                strings[key] = value
+                added += 1
+    return added
 
 
 def resource_hints(fragment: str) -> str:
@@ -3791,7 +4342,8 @@ def render_page(title: str, tagline: str, footer: str, theme: str,
         + "    </div>\n"
         + '    <div class="footbottom"><span>' + html.escape(tagline)
         + ' <span class="footsmile" aria-hidden="true">:)</span></span>'
-        + f'<span class="footutils"><a class="footrss" href="/{FEED_PATH}" aria-label="RSS feed">RSS</a>'
+        + f'<span class="footutils"><a class="footllms" href="/{LLMS_PATH}">LLMs.txt</a>'
+        + f'<a class="footrss" href="/{FEED_PATH}" aria-label="RSS feed">RSS</a>'
         + '<a href="#top" aria-label="Back to top">&uarr;</a></span></div>\n'
         + "  </div>\n</footer>\n")
     return (
@@ -4001,6 +4553,15 @@ def settings_panel_html(default_theme: str) -> str:
         'page.</p>\n'
         f'  <div class="setgrid">\n' + "\n".join(cards) + "\n  </div>\n"
         '  <p class="setsaved" id="set-saved" role="status" hidden></p>\n'
+        '  <div class="setlangwrap">\n'
+        '    <p class="setpanel-title">Language</p>\n'
+        '    <p class="setpanel-sub">Choose a language for this device.</p>\n'
+        '    <div class="setlang" role="group" aria-label="Language">\n'
+        '      <button type="button" class="setlangbtn" data-lang-choice="en" lang="en" translate="no" aria-pressed="false">English</button>\n'
+        '      <button type="button" class="setlangbtn" data-lang-choice="es" lang="es" translate="no" aria-pressed="false">Espa\u00f1ol</button>\n'
+        '      <button type="button" class="setlangbtn" data-lang-choice="fr" lang="fr" translate="no" aria-pressed="false">Fran\u00e7ais</button>\n'
+        '    </div>\n'
+        '  </div>\n'
         "</div>"
     )
 
@@ -4015,6 +4576,8 @@ var body=document.body;
 var panel=document.querySelector(".setpanel");
 if(!panel)return;
 var cards=panel.querySelectorAll(".settheme");
+var langBtns=panel.querySelectorAll(".setlangbtn");
+var LANGS=["en","es","fr"];
 var note=document.getElementById("set-saved");
 function saved(){var t=null;try{t=localStorage.getItem("fc-theme")}catch(_){}if(t==="terminal")t="cyber";return THEMES.indexOf(t)>-1?t:null;}
 function prefersDark(){return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}
@@ -4048,7 +4611,26 @@ function pick(t){
 for(var i=0;i<cards.length;i++){(function(c){
   c.addEventListener("click",function(){pick(c.getAttribute("data-theme-choice")||"");});
 })(cards[i]);}
-mark();
+function savedLang(){var l=null;try{l=localStorage.getItem("fc-lang")}catch(_){}return LANGS.indexOf(l)>-1?l:"en";}
+function markLang(){
+  var cur=savedLang();
+  for(var j=0;j<langBtns.length;j++){
+    var b=langBtns[j], on=(b.getAttribute("data-lang-choice")||"en")===cur;
+    b.classList.toggle("set-cur",on);b.setAttribute("aria-pressed",on?"true":"false");
+  }
+}
+for(var j=0;j<langBtns.length;j++){(function(b){
+  b.addEventListener("click",function(){
+    var l=b.getAttribute("data-lang-choice")||"en";
+    if(l===savedLang())return;
+    try{
+      if(l==="en"){localStorage.removeItem("fc-lang");}
+      else{localStorage.setItem("fc-lang",l);}
+    }catch(_){}
+    location.reload();
+  });
+})(langBtns[j]);}
+mark();markLang();
 })();
 </script>
 '''
@@ -4372,14 +4954,50 @@ def render_feed(site: dict, pages_dir: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_llms_txt(site: dict) -> str:
+    """Plain-text index for language models and agents (llms.txt)."""
+    base = f"https://{CUSTOM_DOMAIN}"
+    desc = (site.get("description") or site.get("tagline") or site["title"]).strip()
+    lines = [f"# {site['title']}", "", f"> {desc}", ""]
+    lines += ["## Pages", ""]
+    for p in site["pages"]:
+        if p.get("noindex"):
+            continue
+        slug = p["slug"]
+        url = f"{base}/" if slug == "index" else f"{base}/{slug}.html"
+        label = "Home" if slug == "index" else (p.get("nav") or slug)
+        d = (p.get("description") or "").strip()
+        lines.append(f"- [{label}]({url})" + (f": {d}" if d else ""))
+    lines += [
+        "",
+        "## Additional public pages",
+        "",
+        f"- [The Flank]({base}/flank/): Every Flamingo & Cactus transaction in The Flank: deposits, withdrawals, running balance, and gold and silver holdings. Private notes stay encrypted.",
+        f"- [About The Flank]({base}/flank/about.html): How The Flank ledger works: what the public transactions show, how private notes stay encrypted, and how the silver and gold spot flags are fed.",
+        f"- [Lamoka1 Dev Brain Ordering Guide]({base}/lamoka1-dev-brain-order.html): Step-by-step guide to ordering an assembled Lamoka1 Dev Brain from PCBWay: place the order, wait for review, pay, then flash the firmware.",
+    ]
+    lines += [
+        "",
+        "## Notes",
+        "",
+        f"- RSS feed: {base}/{FEED_PATH}",
+        "- Source code: https://github.com/flamingoandcactus/flamingo-site",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def build(data_path: Path, pages_dir: Path, logo_path: Path,
           uploads_dir: Path, out_dir: Path, favicon_path: Path = None,
-          write_back: bool = True, word_day: datetime.date | None = None):
+          write_back: bool = True, word_day: datetime.date | None = None,
+          auto_translate: bool = True):
     """Build every page into out_dir.
 
     write_back=True lets the sanitizer write cleaned bodies back into
-    data/pages/. A check or CI build passes False: a verification run must
-    never edit the sources it is verifying."""
+    data/pages/ and new translation entries back into data/i18n/. A check
+    or CI build passes False: a verification run must never edit the
+    sources it is verifying. auto_translate fills dictionary gaps for new
+    page text; --check disables it so checks never touch the network."""
     if favicon_path is None:
         favicon_path = DEFAULT_FAVICON if DEFAULT_FAVICON.is_file() else logo_path
     if word_day is None:
@@ -4463,6 +5081,48 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
           .replace('data-theme="classic" data-default-theme="classic"',
                    f'data-theme="{site["theme"]}" data-default-theme="{site["theme"]}"'))
     write_text_atomic(out_dir / "contact-ack.html", ck)
+    # New page copy written after a language shipped: pull the visible
+    # strings out of the built pages, translate only the keys missing from
+    # each dictionary, and cache them. A normal build writes the cache back
+    # to data/i18n/; CI keeps the entries in this build's output only. If
+    # the free endpoint is unreachable the build still finishes and the new
+    # strings fall back to English.
+    i18n_dir = data_path.parent / "i18n"
+    i18n_dicts = load_i18n_dicts(i18n_dir)
+    if auto_translate:
+        built_i18n_files = ([out_dir / f"{p['slug']}.html" for p in site["pages"]]
+                            + [out_dir / name for name in I18N_PAGE_FILES])
+        i18n_keys = set(extract_i18n_keys(built_i18n_files))
+        for p in site["pages"]:
+            try:
+                page_raw = read_body(pages_dir, p["slug"])
+            except Exception:
+                continue
+            i18n_keys.update(calendar_event_i18n_keys(page_raw))
+        i18n_keys = sorted(i18n_keys)
+
+        def _i18n_warn(lang, count, exc):
+            print(f"warning: auto-translate {lang}: {exc}; "
+                  f"{count} new string(s) left in English", file=sys.stderr)
+
+        added = ensure_i18n_translations(i18n_dicts, i18n_keys, warn=_i18n_warn)
+        key_set = set(i18n_keys)
+        stale = 0
+        for lang in I18N_LANGS:
+            strings = i18n_dicts.setdefault(lang, {})
+            for key in list(strings):
+                if key not in key_set:
+                    del strings[key]
+                    stale += 1
+        if added:
+            print(f"auto-translated {added} new string(s) for {', '.join(I18N_LANGS)}")
+        if stale:
+            print(f"pruned {stale} stale translation cache entr{'y' if stale == 1 else 'ies'}")
+        if (added or stale) and write_back:
+            i18n_dir.mkdir(parents=True, exist_ok=True)
+            for lang in I18N_LANGS:
+                write_i18n_source(i18n_dir / f"{lang}.json", lang, i18n_dicts[lang])
+    write_i18n_assets(out_dir, i18n_dicts)
     # A page deleted from site.json must stop being published. Earlier
     # builds never took anything down, so a removed page stayed live.
     keep = {f"{p['slug']}.html" for p in site["pages"]} | {"404.html", "contact-ack.html", "lamoka1-dev-brain-order.html", "versioning.html"}
@@ -4496,6 +5156,7 @@ def build(data_path: Path, pages_dir: Path, logo_path: Path,
     feed_xml = render_feed(site, pages_dir)
     if feed_xml:
         write_text_atomic(out_dir / FEED_PATH, feed_xml)
+    write_text_atomic(out_dir / LLMS_PATH, render_llms_txt(site))
 
     # Standalone order guide page (source in data/, copied as-is).
     order_guide_src = data_path.parent / "lamoka1-dev-brain-order.html"
@@ -4549,7 +5210,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
     tmp = Path(tempfile.mkdtemp(prefix="flamingo-site-check-"))
     try:
         site = build(data_path, pages_dir, logo_path, uploads_dir, tmp, favicon_path,
-                     write_back=False, word_day=word_day)
+                     write_back=False, word_day=word_day, auto_translate=False)
         ok = True
 
         def expect(cond, msg):
@@ -5431,6 +6092,14 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
                    "settings page writes the shared fc-theme key")
             expect('class="setpanel"' in settings_html,
                    "settings page carries the panel")
+            expect("Cookies" in settings_html and "does not set its own cookies" in settings_html
+                   and "flamingo-cf-draft" in settings_html and "flankKey" in settings_html,
+                   "settings page explains how cookies and local storage are used")
+            expect("setlangbtn" in settings_html and "fc-lang" in settings_html
+                   and 'data-lang-choice="es"' in settings_html
+                   and 'data-lang-choice="fr"' in settings_html
+                   and settings_html.count('translate="no"') >= 3,
+                   "settings page carries the low-key language picker")
         financials_built = tmp / "financials.html"
         if financials_built.is_file():
             fin_html = (financials_built.read_text(encoding="utf-8")) + "\n" + _css
@@ -5480,6 +6149,92 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
         expect('href="https://github.com/bearjhartjen/Flamingoncactuslogo"' in idx
                and 'target="_blank"' in idx,
                "the footer carries the external Logo link next to Settings")
+        expect('class="footllms" href="/llms.txt"' in idx
+               and idx.find('class="footllms"') < idx.find('class="footrss"'),
+               "LLMs.txt sits in the footer just left of RSS")
+        expect((tmp / "llms.txt").is_file(), "llms.txt is built")
+        if (tmp / "llms.txt").is_file():
+            llms_txt = (tmp / "llms.txt").read_text(encoding="utf-8")
+            expect(llms_txt.startswith("# Flamingo & Cactus\n")
+                   and "https://flamingoandcactus.com/products.html" in llms_txt
+                   and "https://flamingoandcactus.com/flank/" in llms_txt
+                   and "https://flamingoandcactus.com/lamoka1-dev-brain-order.html" in llms_txt
+                   and "https://flamingoandcactus.com/settings.html" not in llms_txt
+                   and "https://flamingoandcactus.com/feedback.html" not in llms_txt
+                   and "https://flamingoandcactus.com/versioning.html" not in llms_txt
+                   and "https://flamingoandcactus.com/feed.xml" in llms_txt,
+                   "llms.txt lists the public pages and feed, not noindex pages")
+            expect("https://github.com/flamingoandcactus/flamingo-site" in llms_txt
+                   and "bearjhartjen/flamingo-site" not in llms_txt,
+                   "llms.txt source code points at the Flamingo & Cactus GitHub org")
+            expect("one PDF per transaction" not in llms_txt
+                   and "Receipts for transactions in The Flank ledger" in llms_txt,
+                   "llms.txt receipts description matches the partial, passcode-locked receipts")
+            expect("wait for review, pay, then flash the firmware" in llms_txt,
+                   "llms.txt order guide description matches the ordering guide page")
+        _i18n_ok = True
+        for _lang in I18N_LANGS:
+            _src = data_path.parent / "i18n" / f"{_lang}.json"
+            _built = tmp / "assets" / "i18n" / f"{_lang}.json"
+            if not (_src.is_file() and _built.is_file()):
+                _i18n_ok = False
+                continue
+            try:
+                _doc = json.loads(_built.read_text(encoding="utf-8"))
+                _i18n_ok = _i18n_ok and isinstance(_doc.get("strings"), dict) and bool(_doc["strings"])
+            except ValueError:
+                _i18n_ok = False
+        expect(_i18n_ok, "translation dictionaries are copied into assets/i18n")
+        expect("/assets/i18n/" in _js and "__I18N_VERSION__" not in _js
+               and 'localStorage.getItem("fc-lang")' in _js,
+               "site.js loads the saved language dictionary")
+        expect("pushed_at" in _js and "product-ranking" in _js
+               and "data-gh-pushed" in _js and "fc-gh-push:" in _js,
+               "site.js ranks product sections by the latest GitHub push")
+        _probe_page = tmp / "_i18n_probe.html"
+        _probe_page.write_text(
+            '<html><body><p>Brand new sentence.</p>'
+            '<img alt="New alt text">'
+            '<script>var hidden="do not translate";</script></body></html>',
+            encoding="utf-8")
+        _probe_keys = extract_i18n_keys([_probe_page])
+        expect("Brand new sentence." in _probe_keys and "New alt text" in _probe_keys
+               and "do not translate" not in _probe_keys,
+               "i18n extractor picks up new visible text and skips scripts")
+        _probe_page.write_text(
+            '<html><body><pre><span title="attr inside pre">x</span></pre>'
+            '<button translate="no">English</button><code><img alt="alt inside code"></code></body></html>',
+            encoding="utf-8")
+        _probe_keys2 = extract_i18n_keys([_probe_page])
+        expect("attr inside pre" not in _probe_keys2 and "alt inside code" not in _probe_keys2
+               and "English" not in _probe_keys2,
+               "i18n extractor skips attributes inside skipped elements and translate=no")
+        _fake_dicts = {"es": {}, "fr": {}}
+        _fake_added = ensure_i18n_translations(
+            _fake_dicts, ["Hello", "World"],
+            request_fn=lambda text, lang: "\n".join(
+                "[" + lang + "]" + line for line in str(text).split("\n")))
+        expect(_fake_added == 4 and _fake_dicts["es"].get("Hello") == "[es]Hello"
+               and _fake_dicts["fr"].get("World") == "[fr]World",
+               "auto-translation fills missing new strings for every language")
+        _fake_dicts["es"]["Hello"] = "Hola"
+        expect(ensure_i18n_translations(
+                   _fake_dicts, ["Hello"], request_fn=lambda text, lang: "SHOULD NOT RUN") == 0
+               and _fake_dicts["es"]["Hello"] == "Hola",
+               "auto-translation leaves already-cached strings alone")
+        _fail_warned = []
+        _fail_dicts = {"es": {}, "fr": {}}
+
+        def _offline(text, lang):
+            raise RuntimeError("offline")
+
+        _fail_added = ensure_i18n_translations(
+            _fail_dicts, ["Brand new line"], request_fn=_offline,
+            warn=lambda lang, count, exc: _fail_warned.append(lang))
+        expect(_fail_added == 0 and _fail_warned == ["es", "fr"],
+               "auto-translation fails open to English when offline")
+        expect(translate_missing(["Solo"], "es", request_fn=lambda text, lang: None) == {},
+               "a None translation response is ignored, not cached as text")
         expect('href="promotional.html"' in idx and '>Promotional</a>' in idx,
                "Promotional sits in the footer with Settings")
         expect("promotional.html" in sm, "sitemap lists the Promotional footer page")
@@ -5761,6 +6516,8 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-write-back", action="store_true",
                     help="do not rewrite .html page sources in place (CI and checks)")
+    ap.add_argument("--no-auto-translate", action="store_true",
+                    help="do not fetch translations for new strings (offline builds)")
     ap.add_argument("--date", default=None,
                     help="word-rotation day (YYYY-MM-DD); overrides $FC_WORD_DATE; "
                          "default: today in America/New_York")
@@ -5775,7 +6532,8 @@ def main(argv=None):
         build(args.data.expanduser().resolve(), args.pages.expanduser().resolve(),
               args.logo.expanduser().resolve(), args.uploads.expanduser().resolve(),
               args.out.expanduser().resolve(), args.favicon.expanduser().resolve(),
-              write_back=not args.no_write_back, word_day=word_day)
+              write_back=not args.no_write_back, word_day=word_day,
+              auto_translate=not args.no_auto_translate)
 
 
 if __name__ == "__main__":

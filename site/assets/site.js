@@ -1,3 +1,4 @@
+var I18N_VERSION = "08603305b5";
 (function () {
   "use strict";
 
@@ -192,6 +193,37 @@
     function safeGithub(url) {
       return /^https:\/\/github\.com\//.test(String(url || "")) ? url : "";
     }
+    // Repository metadata is also what ranks the products page. The strip
+    // cache already holds it when a strip has loaded; otherwise remember the
+    // pushed_at answer under its own key so ranking never writes a partial
+    // strip cache the stats code would mistake for a complete one.
+    var PUSH_KEY = "fc-gh-push:";
+    var pushPromises = {};
+    function pushInfo(repo) {
+      if (pushPromises[repo]) { return pushPromises[repo]; }
+      var cached = readCache(repo);
+      if (cached && cached.data && cached.data.repo && Date.now() - cached.t < TTL) {
+        return Promise.resolve(cached.data.repo);
+      }
+      try {
+        var raw = localStorage.getItem(PUSH_KEY + repo);
+        if (raw) {
+          var doc = JSON.parse(raw);
+          if (doc && typeof doc.t === "number" && doc.data && Date.now() - doc.t < TTL) {
+            return Promise.resolve(doc.data);
+          }
+        }
+      } catch (err) { /* cache unavailable: ask GitHub */ }
+      pushPromises[repo] = getJSON(API + "/repos/" + repo).then(function (data) {
+        if (data) {
+          try {
+            localStorage.setItem(PUSH_KEY + repo, JSON.stringify({ t: Date.now(), data: data }));
+          } catch (err) { /* private mode: rank this visit only */ }
+        }
+        return data;
+      }).catch(function () { return null; });
+      return pushPromises[repo];
+    }
     function paint(root, doc) {
       var data = doc.data || {};
       var repoData = data.repo || {};
@@ -256,7 +288,7 @@
 
       var base = API + "/repos/" + repo;
       Promise.all([
-        getJSON(base),
+        pushInfo(repo),
         getJSON(base + "/commits?per_page=1"),
         getJSON(base + "/releases?per_page=1")
       ]).then(function (parts) {
@@ -272,6 +304,60 @@
         if (!cached) { fallback(root); }
       });
     }
+    // ---- Products ranked by latest GitHub push -----------------------------
+    // Every product section on the products page opens with an h2.display
+    // and carries its own repository strip. Once each repository's pushed_at
+    // is known the whole sections are re-ordered newest push first, so the
+    // product worked on last on GitHub always leads the page. The closing
+    // rule and note after the last section stay at the bottom.
+    function rankProducts() {
+      if (document.body.getAttribute("data-page") !== "products") { return; }
+      var main = document.querySelector("main.canvas");
+      if (!main) { return; }
+      var kids = Array.prototype.slice.call(main.children);
+      var groups = [];
+      var group = null;
+      for (var i = 0; i < kids.length; i++) {
+        var node = kids[i];
+        if (node.tagName === "H2" && node.classList.contains("display")) {
+          group = { nodes: [], repo: "", pushed: 0 };
+          groups.push(group);
+        } else if (node.tagName === "HR") {
+          group = null;
+          continue;
+        } else if (!group) {
+          continue;
+        }
+        group.nodes.push(node);
+        var strip = node.hasAttribute("data-gh-repo") ? node : node.querySelector("[data-gh-repo]");
+        if (strip && !group.repo) { group.repo = strip.getAttribute("data-gh-repo") || ""; }
+      }
+      var ranked = groups.filter(function (g) { return !!g.repo; });
+      if (ranked.length < 2) { return; }
+      Promise.all(ranked.map(function (g) {
+        return pushInfo(g.repo).then(function (data) {
+          g.pushed = data && data.pushed_at ? (Date.parse(data.pushed_at) || 0) : 0;
+          g.nodes[0].setAttribute("data-gh-pushed", data && data.pushed_at ? data.pushed_at : "");
+        });
+      })).then(function () {
+        var parent = groups[0].nodes[0].parentNode;
+        var marker = document.createComment("product-ranking");
+        parent.insertBefore(marker, groups[0].nodes[0]);
+        var sorted = groups.slice().sort(function (a, b) {
+          return (b.pushed - a.pushed) || (groups.indexOf(a) - groups.indexOf(b));
+        });
+        groups.forEach(function (g) {
+          g.nodes.forEach(function (n) { if (n.parentNode === parent) { parent.removeChild(n); } });
+        });
+        sorted.forEach(function (g) {
+          g.nodes.forEach(function (n) { parent.insertBefore(n, marker); });
+        });
+        parent.removeChild(marker);
+        main.setAttribute("data-ranked", "github");
+        if (location.hash) { window.dispatchEvent(new Event("hashchange")); }
+      });
+    }
+    rankProducts();
     if (!("IntersectionObserver" in window)) {
       for (var i = 0; i < strips.length; i++) { load(strips[i]); }
       return;
@@ -455,5 +541,130 @@
         layer.parentNode.removeChild(layer);
       }
     }
+  }
+
+})();
+
+// ---- Language ------------------------------------------------------------
+(function () {
+  // Visitors pick a language in Settings; the choice lives in localStorage
+  // under fc-lang. English is the built-in copy. Other languages load a
+  // small dictionary and translate text nodes in place, including strings
+  // that scripts add later (the observer picks those up too).
+  var LANGS = ["en", "es", "fr"];
+  var lang = "en";
+  try { lang = localStorage.getItem("fc-lang") || "en"; } catch (err) {}
+  if (LANGS.indexOf(lang) === -1) { lang = "en"; }
+  if (lang !== "en") {
+    document.documentElement.lang = lang;
+    (function () {
+      var dict = null;
+      var skipTags = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+      function norm(value) { return String(value || "").replace(/\s+/g, " ").trim(); }
+      function lookup(value) {
+        if (!dict || !value) { return null; }
+        var key = norm(value);
+        return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
+      }
+      function isSkipped(node, allowTextareaAttrs) {
+        var el = node && (node.nodeType === 1 ? node : node.parentNode);
+        while (el && el.nodeType === 1) {
+          var tagName = el.nodeName.toUpperCase();
+          if (skipTags[tagName] && !(allowTextareaAttrs && tagName === "TEXTAREA")) { return true; }
+          if (el.getAttribute && el.getAttribute("translate") === "no") { return true; }
+          if (el.classList && el.classList.contains("setlangbtn")) { return true; }
+          el = el.parentNode;
+        }
+        return false;
+      }
+      function translateAttributes(el) {
+        if (!el || el.nodeType !== 1 || isSkipped(el, true)) { return; }
+        var attrs = ["placeholder", "aria-label", "title", "alt"];
+        for (var a = 0; a < attrs.length; a++) {
+          var name = attrs[a], val = el.getAttribute(name);
+          if (val) { var tr = lookup(val); if (tr && tr !== val) { el.setAttribute(name, tr); } }
+        }
+        if (el.nodeName === "META" && (el.getAttribute("name") === "description" ||
+            el.getAttribute("property") === "og:title" || el.getAttribute("property") === "og:description")) {
+          var cv = el.getAttribute("content"), ctr = lookup(cv);
+          if (ctr && ctr !== cv) { el.setAttribute("content", ctr); }
+        }
+      }
+      function translateText(node) {
+        if (!dict || isSkipped(node)) { return; }
+        var raw = node.nodeValue || "";
+        var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
+        if (!m) { return; }
+        var tr = lookup(m[2]);
+        if (tr != null && tr !== m[2]) { node.nodeValue = m[1] + tr + m[3]; }
+      }
+      function walkText(root) {
+        if (!root) { return; }
+        if (root.nodeType === 3) { translateText(root); return; }
+        if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) { return; }
+        if (root.nodeType === 1) {
+          translateAttributes(root);
+          if (isSkipped(root)) { return; }
+        }
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode: function (node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) { return NodeFilter.FILTER_SKIP; }
+            if (isSkipped(node)) { return NodeFilter.FILTER_SKIP; }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        var nodes = [], n;
+        while ((n = walker.nextNode())) { nodes.push(n); }
+        for (var i = 0; i < nodes.length; i++) { translateText(nodes[i]); }
+        if (root.querySelectorAll) {
+          var els = root.querySelectorAll("[placeholder],[aria-label],[title],[alt],meta[name='description'],meta[property='og:title'],meta[property='og:description']");
+          for (var j = 0; j < els.length; j++) { translateAttributes(els[j]); }
+        }
+      }
+      function apply(data) {
+        var strings = (data && data.strings) || data;
+        if (!strings || typeof strings !== "object") {
+          document.documentElement.lang = "en";
+          return;
+        }
+        dict = strings;
+        document.documentElement.lang = lang;
+        walkText(document.documentElement);
+        if (typeof MutationObserver !== "undefined") {
+          var observer = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+              var added = mutations[i].addedNodes;
+              for (var j = 0; j < added.length; j++) { walkText(added[j]); }
+            }
+          });
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+      }
+      function failLanguage() { document.documentElement.lang = "en"; }
+      function load() {
+        var url = "/assets/i18n/" + lang + ".json?v=" + I18N_VERSION;
+        if (window.fetch) {
+          fetch(url, { cache: "no-store" }).then(function (res) {
+            if (!res.ok) { throw new Error("dictionary unavailable"); }
+            return res.json();
+          }).then(function (data) {
+            if (data) { apply(data); } else { failLanguage(); }
+          }).catch(failLanguage);
+        } else {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", url, true);
+          xhr.onload = function () {
+            if (xhr.status === 200) {
+              try { apply(JSON.parse(xhr.responseText)); } catch (err) { failLanguage(); }
+            } else { failLanguage(); }
+          };
+          xhr.onerror = failLanguage;
+          xhr.send();
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", load);
+      } else { load(); }
+    })();
   }
 })();

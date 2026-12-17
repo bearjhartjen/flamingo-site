@@ -921,7 +921,7 @@ function syncAllocationLegend(vals){
     return '<li tabindex="0" data-cat="' + v.cat + '"><span class="swatch ' + ALLOC_CLASS[v.cat] + '"></span>'
       + '<span class="cat">' + ALLOC_LABEL_FULL[v.cat] + '</span>'
       + '<span class="amt">' + money(v.value) + '</span>'
-      + '<span class="pct">' + pct.toFixed(1) + '%</span></li>';
+      + '<span class="pct">' + pct.toFixed(3) + '%</span></li>';
   }).join("");
   legend.querySelectorAll("li").forEach(li => {
     const cat = li.dataset.cat;
@@ -1864,6 +1864,10 @@ def check(data_path: Path, logo_path: Path):
                "the allocation bar is rebuilt largest first")
         expect(".allocation__legend .amt" in index_html and "money(v.value)" in index_html,
                "the allocation legend shows dollars with each category")
+        expect("pct.toFixed(3) + '%</span></li>'" in index_html,
+               "the allocation legend shows percentages to three decimals")
+        expect('pct.toFixed(1) + "%)"' in index_html,
+               "the allocation tooltip keeps its one-decimal percentage")
         expect('tabindex="0" data-cat' in index_html and "toggleAllocationFocus" in index_html,
                "the allocation legend rows are focusable and highlight their segment")
         expect("if (t.notes) body = noteLinks(esc(t.notes));" in index_html,

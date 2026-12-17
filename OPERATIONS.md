@@ -20,6 +20,8 @@ Page content is stored in `data/pages/`, exactly one file per page slug:
 - `data/pages/<slug>.md` — Markdown source for page text/content.
 - `data/pages/<slug>.html` — HTML fragment source for pages that need hand-shaped markup.
 - Daily word list: data/words.txt (approved words, one per line; {{NEXUS}} picks today's).
+- Language dictionaries: `data/i18n/<lang>.json` (copied to `site/assets/i18n/`). Normal builds extract new visible English text from the built pages, translate missing keys automatically through the free MyMemory endpoint, and write them back to `data/i18n/`; `--no-write-back` keeps new translations in the build output only. Use `--no-auto-translate` for offline builds; failures leave new strings in English without failing the build.
+- LLMs index: generated as `site/llms.txt` from the public entries in `data/site.json`; linked in the footer left of RSS.
 
 The build fails loudly if a slug has both `<slug>.md` and `<slug>.html`, so an
 edit can never be silently ignored in favour of the other file.

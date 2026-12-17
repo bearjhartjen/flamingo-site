@@ -165,8 +165,8 @@ so it runs edge to edge, and has three tiers:
    (Settings, Logo) and the theme toggle (`#theme-toggle`, `.tlabel` holds
    the changing label).
 3. `.footbottom` — the tagline on the left; on the right, `.footutils`
-   holds the small utility links (RSS feed, `↑` back-to-top). Put future
-   utilities in `.footutils` rather than the stack.
+   holds the small utility links (LLMs.txt, RSS feed, `↑` back-to-top).
+   Put future utilities in `.footutils` rather than the stack.
 
 The labels reuse the site's own vocabulary (footer link labels and the
 tagline). To add an entry, add it to `FOOTER_LINKS` (or
@@ -237,6 +237,12 @@ calendar and polls). The builder expands them during render:
 
 Markers never leak into the output; a page without the matching feature
 gets the marker stripped.
+
+On the products page the repository strips also rank the page: each product
+section (an `h2.display` and everything up to the next one) is re-ordered by
+GitHub's `pushed_at` newest first at runtime, so the product whose repository
+was pushed last always leads. Sections without a strip sort last, and the
+closing rule and note stay at the bottom.
 
 ## Add a page
 
@@ -343,6 +349,28 @@ change one, update all of these together:
 - the dark checks in `page_extras.py` (finance chart and giscus frame)
 
 The Flank ledger never follows the theme.
+
+## Language
+
+English is the built-in copy. Settings offers a low-key language picker
+(English, Español, Français) stored in `localStorage` under `fc-lang`.
+Translations live in `data/i18n/es.json` and `data/i18n/fr.json`: each is a
+JSON object mapping exact English text nodes/attribute values (normalized
+whitespace) to translated strings. `site.js` loads the selected dictionary
+from `assets/i18n/<lang>.json` and translates the DOM in place, including
+strings added by page scripts. Add a language by adding its code to
+`I18N_LANGS` in `build.py`, to `LANGS` in `SITE_JS` and `SETTINGS_SCRIPT`,
+and adding its buttons to `settings_panel_html()` plus a dictionary file.
+
+You do not need to edit dictionaries by hand when adding page copy. Every
+normal build extracts visible English text from the built pages, translates
+any key missing from a language dictionary through MyMemory's free
+endpoint, and writes the new entries back to `data/i18n/<lang>.json`.
+`--no-write-back` still includes those new translations in the build output
+(so CI publishes them) without editing the source dictionaries. If the
+endpoint is unavailable, new strings stay in English and the build still
+succeeds. Use `python3 scripts/build.py --no-auto-translate` for a fully
+offline build.
 
 ## Definition of done
 
