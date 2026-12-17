@@ -5354,7 +5354,7 @@ def check(data_path: Path, pages_dir: Path, logo_path: Path, uploads_dir: Path, 
             flank_html = flank_idx.read_text(encoding="utf-8")
             expect('href="../index.html"' in flank_html,
                    "ledger links back to the main site relatively")
-            expect("bearjhartjen.github.io/Flank-ledger" not in flank_html,
+            expect("github.io/Flank-ledger" not in flank_html,
                    "ledger has no links to the old standalone site")
             expect("const TX = [" in flank_html, "ledger embeds the transaction data")
             expect('name="robots" content="noindex"' not in flank_html,

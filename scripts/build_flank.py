@@ -1960,7 +1960,7 @@ def check(data_path: Path, logo_path: Path):
         )
         expect('href="../index.html"' in index_html, "ledger links back to the main site relatively")
         expect('href="../index.html"' in about_html, "about page links back to the main site relatively")
-        expect("bearjhartjen.github.io/Flank-ledger" not in index_html + about_html,
+        expect("github.io/Flank-ledger" not in index_html + about_html,
                "no links left to the old standalone ledger site")
 
         m = re.search(r"const TX = (\[.*\]);\n", index_html)
