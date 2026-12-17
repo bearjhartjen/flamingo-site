@@ -155,6 +155,14 @@ class PickAndApplyTest(unittest.TestCase):
         self.assertNotEqual(
             build.pick_nexus_word(words, datetime.date(2026, 12, 31)),
             build.pick_nexus_word(words, datetime.date(2027, 1, 1)))
+        # A full cycle visits every approved word exactly once, so any
+        # two days in a row always show different words.
+        start = datetime.date(2026, 12, 17)
+        shown = [build.pick_nexus_word(words, start + datetime.timedelta(days=i))
+                 for i in range(len(words))]
+        self.assertEqual(len(set(shown)), len(words))
+        for a, b in zip(shown, shown[1:]):
+            self.assertNotEqual(a, b)
 
     def test_apply_replaces_every_occurrence(self):
         self.assertEqual(

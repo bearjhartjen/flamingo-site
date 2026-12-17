@@ -4,8 +4,9 @@
 set -eu
 
 URL="http://127.0.0.1:8768/"
-LOG="$HOME/.local/state/flamingo-site-preview.log"
-REPO="$HOME/Flamingo&Cactus/flamingo-site"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+LOG="$STATE_DIR/flamingo-site-preview.log"
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PORT=8768
 
 PORT_UP() {

@@ -1,53 +1,73 @@
 name: Verify
 
+# Every commit is built and verified from a clean GitHub-hosted runner, with
+# no dependency on anyone's machine, local hooks, Desktop files or network
+# translation. The same checks run locally from any clone via:
+#
+#     ./scripts/ci.sh
+#
+# The built site is also uploaded as a per-commit preview artifact.
+
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  TZ: America/New_York
+  LC_ALL: C.UTF-8
+  PYTHONHASHSEED: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Keep every main commit's verification; cancel superseded PR/branch runs.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
     name: Verify build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (v4+ major line)
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0 (v5+ major line)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Compile check
-        run: python3 -m py_compile scripts/*.py edit.py
+      - name: Portable verification
+        run: sh scripts/ci.sh
 
-      - name: Check site data is present
+      - name: Build per-commit site artifact
         run: |
           set -euo pipefail
-          test -f "data/site.json"
-          test -s "data/site.json"
-          test -f "data/pages/index.md" || test -f "data/pages/index.html"
-          test -f "data/words.txt"
-          test -s "data/words.txt"
+          rm -rf "$RUNNER_TEMP/site"
+          python3 scripts/build.py --out "$RUNNER_TEMP/site" --no-write-back --no-auto-translate
+          test -f "$RUNNER_TEMP/site/index.html"
 
-      - name: Build site
-        run: |
-          set -euo pipefail
-          python3 scripts/build.py --no-write-back
-          test -f site/index.html
-          # The build must never edit the sources it reads.
-          git diff --exit-code -- data/pages/
+      - name: Upload per-commit site preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-${{ github.sha }}
+          path: ${{ runner.temp }}/site
+          if-no-files-found: error
+          retention-days: 14
 
-      - name: Sanitizer check
+      - name: Summary
         run: |
-          set -euo pipefail
-          python3 scripts/build.py --check
-
-      - name: Ledger privacy check (no key required)
-        run: |
-          set -euo pipefail
-          python3 scripts/build_flank.py --check-privacy
+          {
+            echo "## Verify build"
+            echo ""
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Checks: compile, unit tests, clean-environment build, sanitizer/content check, committed-site sync, ledger privacy"
+            echo "- Preview artifact: \`site-${{ github.sha }}\` (14 days)"
+          } >> "$GITHUB_STEP_SUMMARY"
