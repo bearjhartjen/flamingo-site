@@ -24,13 +24,13 @@
       "slug": "financials",
       "nav": "Financials",
       "title": "Financials and The Flank | Flamingo & Cactus",
-      "description": "Every Flamingo & Cactus transaction in The Flank ledger, plus money in and out by month. Private notes stay encrypted."
+      "description": "Money in and out by month, with a link to The Flank ledger containing every Flamingo & Cactus transaction. Private notes stay encrypted."
     },
     {
       "slug": "products",
       "nav": "Products",
       "title": "Products | Flamingo & Cactus",
-      "description": "Hardware from Flamingo & Cactus, with open designs, firmware, and files for everything we build."
+      "description": "Open-source hardware from Flamingo & Cactus: U-till, the Lamoka1/2 inverter, and the Lamoka1-DEV-Brain, with open designs, firmware, and files."
     },
     {
       "slug": "principles",
@@ -42,7 +42,7 @@
       "slug": "people",
       "nav": "People",
       "title": "People | Flamingo & Cactus",
-      "description": "Who is behind Flamingo & Cactus."
+      "description": "Who is behind Flamingo & Cactus: Bear J. Hartjen, manager and resident of Owego, NY."
     },
     {
       "slug": "latest",
@@ -66,13 +66,13 @@
       "slug": "events",
       "nav": "Events",
       "title": "Events | Flamingo & Cactus",
-      "description": "Upcoming and past Flamingo & Cactus events, craft fairs, and demonstrations."
+      "description": "Upcoming and past Flamingo & Cactus events and craft fairs, shown in a calendar and agenda."
     },
     {
       "slug": "contact",
       "nav": "Contact",
       "title": "Contact | Flamingo & Cactus",
-      "description": "Contact Flamingo & Cactus by form, email, or phone.",
+      "description": "Contact Flamingo & Cactus by form, email, or phone (voicemail or text only).",
       "form": true
     },
     {
@@ -108,7 +108,7 @@
       "slug": "receipts",
       "nav": "Receipts",
       "title": "Receipts | Flamingo & Cactus",
-      "description": "The receipts behind The Flank ledger, one PDF per transaction.",
+      "description": "Receipts for transactions in The Flank ledger; some transactions have a PDF, and locked receipts open with the ledger passcode.",
       "heading": "",
       "hidden": true
     }

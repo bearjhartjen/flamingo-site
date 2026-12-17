@@ -1,0 +1,29 @@
+# Flamingo & Cactus
+
+> The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.
+
+## Pages
+
+- [Home](https://flamingoandcactus.com/): The website dedicated to the Flamingo and Cactus group. Everything Flamingo and Cactus can be found here.
+- [Financials](https://flamingoandcactus.com/financials.html): Money in and out by month, with a link to The Flank ledger containing every Flamingo & Cactus transaction. Private notes stay encrypted.
+- [Products](https://flamingoandcactus.com/products.html): Open-source hardware from Flamingo & Cactus: U-till, the Lamoka1/2 inverter, and the Lamoka1-DEV-Brain, with open designs, firmware, and files.
+- [Principles](https://flamingoandcactus.com/principles.html): The rules Flamingo & Cactus is built on: openness by default, Set in Stone, and the everyday Bylaws.
+- [People](https://flamingoandcactus.com/people.html): Who is behind Flamingo & Cactus: Bear J. Hartjen, manager and resident of Owego, NY.
+- [Latest](https://flamingoandcactus.com/latest.html): News, progress notes, and announcements from Flamingo & Cactus.
+- [Events](https://flamingoandcactus.com/events.html): Upcoming and past Flamingo & Cactus events and craft fairs, shown in a calendar and agenda.
+- [Contact](https://flamingoandcactus.com/contact.html): Contact Flamingo & Cactus by form, email, or phone (voicemail or text only).
+- [Issues](https://flamingoandcactus.com/issues.html): Cost, sourcing, and engineering problems Flamingo & Cactus ran into, written down as they happened.
+- [Giscus-ting](https://flamingoandcactus.com/giscus.html): The open Flamingo & Cactus forum, hosted by GitHub Discussions. Ask about products, projects, or the open books.
+- [Promotional](https://flamingoandcactus.com/promotional.html): Flyers, spec sheets, and promotional PDFs from the Flamingo & Cactus booth.
+- [Receipts](https://flamingoandcactus.com/receipts.html): Receipts for transactions in The Flank ledger; some transactions have a PDF, and locked receipts open with the ledger passcode.
+
+## Additional public pages
+
+- [The Flank](https://flamingoandcactus.com/flank/): Every Flamingo & Cactus transaction in The Flank: deposits, withdrawals, running balance, and gold and silver holdings. Private notes stay encrypted.
+- [About The Flank](https://flamingoandcactus.com/flank/about.html): How The Flank ledger works: what the public transactions show, how private notes stay encrypted, and how the silver and gold spot flags are fed.
+- [Lamoka1 Dev Brain Ordering Guide](https://flamingoandcactus.com/lamoka1-dev-brain-order.html): Step-by-step guide to ordering an assembled Lamoka1 Dev Brain from PCBWay: place the order, wait for review, pay, then flash the firmware.
+
+## Notes
+
+- RSS feed: https://flamingoandcactus.com/feed.xml
+- Source code: https://github.com/flamingoandcactus/flamingo-site
