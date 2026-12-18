@@ -1,6 +1,7 @@
 <h1 class="t-giant">Latest, and even greatest</h1>
 
 <div class="card"><h2>Headline of the group</h2><p>We have been shifting focus (due to motivation) to the dev brain</p></div>
+- 12-17-2026, PIE V1.8 got ported to V1.0 of the dev brain on ARM in Rust and Zig. Various website fixes, actions advancements, 3D model improvements for the dev brain. 
 - 12-16-2026, Make Flamingo & Cactus an org on GitHub, Port MicroPython onto Lamoka1-DEV-Brain-R1 (Took a very long time to debug the button debouncing/general EM interference from poor routing decisions on v1.0),
 - 12-15-2026, Got CircuitPython running on the v1.0 dev brain (still needs to be tested). We submitted a PR to pid.codes to hopefully get a PID for the dev brain, then we will try to get the dev brain listed on the downloads page of Adafruits CircuitPython site. 
 - 12-13-2026, We managed to get a modified copy of PIE V1.8 running on the Hazard3 RISC-V cores of the Lamoka1-DEV-Brain-Rev1.0. This is beneficial for building towards a fully transparent stack (we have yet to source open source components).
