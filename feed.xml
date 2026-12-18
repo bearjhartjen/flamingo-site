@@ -5,7 +5,14 @@
   <link>https://flamingoandcactus.com/</link>
   <description>News, progress notes, and announcements from Flamingo &amp; Cactus.</description>
   <language>en</language>
-  <lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Thu, 17 Dec 2026 00:00:00 GMT</lastBuildDate>
+  <item>
+   <title>PIE V1.8 got ported to V1.0 of the dev brain on ARM in Rust and Zig</title>
+   <link>https://flamingoandcactus.com/latest.html</link>
+   <guid isPermaLink="false">latest-2026-12-17-8e7748f4</guid>
+   <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+   <description>PIE V1.8 got ported to V1.0 of the dev brain on ARM in Rust and Zig.</description>
+  </item>
   <item>
    <title>Make Flamingo &amp; Cactus an org on GitHub, Port MicroPython onto Lamoka1-DEV-Brain-R1 (Took a very…</title>
    <link>https://flamingoandcactus.com/latest.html</link>
